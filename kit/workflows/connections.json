@@ -1,0 +1,16 @@
+{
+  "serviceProviderConnections": {
+    "eventHub": {
+      "parameterSetName": "ManagedServiceIdentity",
+      "parameterValues": { "fullyQualifiedNamespace": "@appsetting('eventHub_fullyQualifiedNamespace')", "authProvider": { "Type": "ManagedServiceIdentity" } },
+      "serviceProvider": { "id": "/serviceProviders/eventHub" },
+      "displayName": "lab-eventhub"
+    },
+    "eventHubProducer": {
+      "parameterSetName": "ManagedServiceIdentity",
+      "parameterValues": { "fullyQualifiedNamespace": "@appsetting('eventHub_fullyQualifiedNamespace')", "authProvider": { "Type": "ManagedServiceIdentity" } },
+      "serviceProvider": { "id": "/serviceProviders/eventHub" },
+      "displayName": "lab-eventhub-producer"
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "manual": { "type": "Request", "kind": "Http", "inputs": { "schema": { "type": "object", "required": [ "testId", "rows" ], "properties": { "testId": { "type": "string" }, "rows": { "type": "integer" }, "startSeq": { "type": "integer" } } } }, "correlation": { "clientTrackingId": "@triggerBody()?['testId']" } }
+    },
+    "actions": {
+      "Query_rows": {
+        "type": "Select",
+        "inputs": {
+          "from": "@range(coalesce(triggerBody()?['startSeq'], 0), triggerBody()?['rows'])",
+          "select": {
+            "seq": "@item()",
+            "testId": "@triggerBody()?['testId']",
+            "source": "synthetic-lab",
+            "timeGenerated": "@utcNow()",
+            "deviceName": "@concat('host-', string(mod(item(), 50)))",
+            "actionType": "@createArray('ProcessCreated', 'NetworkConnection', 'FileCreated', 'LogonSuccess')[mod(item(), 4)]"
+          }
+        },
+        "runAfter": {}
+      },
+      "For_each_row": {
+        "type": "Foreach",
+        "foreach": "@body('Query_rows')",
+        "actions": {
+          "Send_event": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": { "eventHubName": "@appsetting('eventHubProducer_name')", "eventData": { "contentData": "@string(item())" } },
+              "serviceProviderConfiguration": { "connectionName": "eventHubProducer", "operationId": "sendEvent", "serviceProviderId": "/serviceProviders/eventHub" }
+            },
+            "runAfter": {}
+          }
+        },
+        "runAfter": { "Query_rows": [ "Succeeded" ] },
+        "runtimeConfiguration": { "concurrency": { "repetitions": 20 } }
+      },
+      "Response": {
+        "type": "Response",
+        "kind": "Http",
+        "inputs": { "statusCode": 200, "body": { "testId": "@triggerBody()?['testId']", "pattern": "foreach-sendEvent", "requested": "@triggerBody()?['rows']", "sent": "@length(body('Query_rows'))", "sendActions": "@length(body('Query_rows'))", "firstSeq": "@first(body('Query_rows'))?['seq']", "lastSeq": "@last(body('Query_rows'))?['seq']" } },
+        "runAfter": { "For_each_row": [ "Succeeded" ] }
+      },
+      "Failure_response": {
+        "type": "Response",
+        "kind": "Http",
+        "inputs": { "statusCode": 502, "body": { "success": false, "error": "One or more Send event actions failed", "testId": "@triggerBody()?['testId']" } },
+        "runAfter": { "For_each_row": [ "Failed", "TimedOut" ] }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}

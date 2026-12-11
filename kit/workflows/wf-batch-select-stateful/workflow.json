@@ -1,0 +1,33 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "manual": { "type": "Request", "kind": "Http", "inputs": { "schema": { "type": "object" } }, "correlation": { "clientTrackingId": "@coalesce(triggerBody()?['testId'], guid())" } }
+    },
+    "actions": {
+      "Transform_all": {
+        "type": "Select",
+        "inputs": {
+          "from": "@triggerBody()?['events']",
+          "select": {
+            "seq": "@item()?['seq']",
+            "testId": "@item()?['testId']",
+            "source": "@item()?['source']",
+            "severity": "@toUpper(coalesce(item()?['severity'], 'info'))",
+            "entity": "@item()?['entity']",
+            "routedTo": "@if(equals(toUpper(coalesce(item()?['severity'], 'info')), 'HIGH'), 'sentinel-priority', 'sentinel-default')"
+          }
+        },
+        "runAfter": {}
+      },
+      "Response": {
+        "type": "Response", "kind": "Http",
+        "inputs": { "statusCode": 200, "body": { "processed": "@length(body('Transform_all'))", "events": "@body('Transform_all')" } },
+        "runAfter": { "Transform_all": [ "Succeeded" ] }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}

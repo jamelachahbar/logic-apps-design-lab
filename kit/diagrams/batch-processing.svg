@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1140" viewBox="0 0 1440 1140" role="img" aria-labelledby="title description">
+<title id="title">2. A batch: change run size separately from transformation style</title><desc id="description">All four workflows receive events[]. Select still processes every item; it is not a loop that skips work.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#495057"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="24" y="42" font-family="Segoe UI, sans-serif" font-size="26" text-anchor="start" fill="#000000">2. A batch: change run size separately from transformation style</text>
+<text x="24" y="80" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="start" fill="#000000">All four workflows receive events[]. Select still processes every item; it is not a loop that skips work.</text>
+<line x1="24" y1="115" x2="1416" y2="115" stroke="#d9dfe5"/>
+<text x="24" y="158" font-family="Cascadia Code, monospace" font-size="14" text-anchor="start" fill="#000000">wf-batch-foreach-stateful</text>
+<text x="24" y="195" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="start" fill="#000000">Stateful</text>
+<text x="24" y="226" font-family="Segoe UI, sans-serif" font-size="14" text-anchor="start" fill="#000000">Action-per-item baseline</text>
+<rect x="290" y="144" width="240" height="120" rx="6" fill="#F3F2F1" stroke="#495057" stroke-width="2"/>
+<text x="410" y="209" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">HTTP batch</text>
+<path d="M533,204 L556,204" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="560" y="144" width="240" height="120" rx="6" fill="#CFE4FA" stroke="#0078D4" stroke-width="2"/>
+<text x="680" y="198" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">ForEach</text><text x="680" y="220.4" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">up to 20 in parallel</text>
+<path d="M803,204 L826,204" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="830" y="144" width="240" height="120" rx="6" fill="#CFE4FA" stroke="#0078D4" stroke-width="2"/>
+<text x="950" y="198" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Normalize + Enrich</text><text x="950" y="220.4" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">for every item</text>
+<path d="M1073,204 L1096,204" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="1100" y="144" width="240" height="120" rx="6" fill="#CFE4FA" stroke="#0078D4" stroke-width="2"/>
+<text x="1220" y="198" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Return count</text><text x="1220" y="220.4" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">and loop results</text>
+<text x="290" y="308" font-family="Segoe UI, sans-serif" font-size="14" text-anchor="start" fill="#000000">100 events execute 200 inner Compose actions, plus control/response work. This does not equal 200 storage transactions.</text>
+<line x1="24" y1="355" x2="1416" y2="355" stroke="#d9dfe5"/>
+<text x="24" y="398" font-family="Cascadia Code, monospace" font-size="14" text-anchor="start" fill="#000000">wf-batch-select-stateful</text>
+<text x="24" y="435" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="start" fill="#000000">Stateful</text>
+<text x="24" y="466" font-family="Segoe UI, sans-serif" font-size="14" text-anchor="start" fill="#000000">One list transformation</text>
+<rect x="290" y="384" width="240" height="120" rx="6" fill="#F3F2F1" stroke="#495057" stroke-width="2"/>
+<text x="410" y="449" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">HTTP batch</text>
+<path d="M533,444 L556,444" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="560" y="384" width="240" height="120" rx="6" fill="#CFE4FA" stroke="#0078D4" stroke-width="2"/>
+<text x="680" y="438" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Select maps</text><text x="680" y="460.4" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">every event</text>
+<path d="M803,444 L826,444" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="830" y="384" width="240" height="120" rx="6" fill="#CFE4FA" stroke="#0078D4" stroke-width="2"/>
+<text x="950" y="449" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Return all events</text>
+<text x="290" y="548" font-family="Segoe UI, sans-serif" font-size="14" text-anchor="start" fill="#000000">Compare with ForEach at equal batch size. Its smaller diagnostic response is a confounder in the current instrumented lab.</text>
+<line x1="24" y1="595" x2="1416" y2="595" stroke="#d9dfe5"/>
+<text x="24" y="638" font-family="Cascadia Code, monospace" font-size="14" text-anchor="start" fill="#000000">wf-batch-select-stateless</text>
+<text x="24" y="675" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="start" fill="#000000">Stateless</text>
+<text x="24" y="706" font-family="Segoe UI, sans-serif" font-size="14" text-anchor="start" fill="#000000">Standalone test AND child</text>
+<rect x="290" y="624" width="240" height="120" rx="6" fill="#F3F2F1" stroke="#495057" stroke-width="2"/>
+<text x="410" y="689" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">HTTP batch</text>
+<path d="M533,684 L556,684" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="560" y="624" width="240" height="120" rx="6" fill="#DFF6DD" stroke="#107C10" stroke-width="2"/>
+<text x="680" y="678" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Select maps</text><text x="680" y="700.4" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">every event</text>
+<path d="M803,684 L826,684" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="830" y="624" width="240" height="120" rx="6" fill="#DFF6DD" stroke="#107C10" stroke-width="2"/>
+<text x="950" y="678" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Return success</text><text x="950" y="700.4" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">and all events</text>
+<text x="290" y="788" font-family="Segoe UI, sans-serif" font-size="14" text-anchor="start" fill="#000000">Try / Catch / Finally wraps the Select. Total input, output and intermediate memory still matter as batches grow.</text>
+<line x1="24" y1="835" x2="1416" y2="835" stroke="#d9dfe5"/>
+<text x="24" y="878" font-family="Cascadia Code, monospace" font-size="14" text-anchor="start" fill="#000000">wf-batch-hybrid</text>
+<text x="24" y="915" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="start" fill="#000000">Stateful</text>
+<text x="24" y="946" font-family="Segoe UI, sans-serif" font-size="14" text-anchor="start" fill="#000000">Durable batch parent</text>
+<rect x="290" y="864" width="240" height="120" rx="6" fill="#F3F2F1" stroke="#495057" stroke-width="2"/>
+<text x="410" y="929" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">HTTP batch</text>
+<path d="M533,924 L556,924" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="560" y="864" width="240" height="120" rx="6" fill="#CFE4FA" stroke="#0078D4" stroke-width="2"/>
+<text x="680" y="918" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Parent invokes</text><text x="680" y="940.4" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">child and waits</text>
+<path d="M803,924 L826,924" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="830" y="864" width="240" height="120" rx="6" fill="#DFF6DD" stroke="#107C10" stroke-width="2"/>
+<text x="950" y="918" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Stateless child</text><text x="950" y="940.4" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Select mapping</text>
+<path d="M1073,924 L1096,924" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="1100" y="864" width="240" height="120" rx="6" fill="#CFE4FA" stroke="#0078D4" stroke-width="2"/>
+<text x="1220" y="918" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Parent returns</text><text x="1220" y="940.4" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">child summary</text>
+<text x="290" y="1028" font-family="Segoe UI, sans-serif" font-size="14" text-anchor="start" fill="#000000">Combines batching and a stateless child. Isolate those two changes when measuring; do not attribute all gains to stateless.</text>
+<text x="24" y="1112" font-family="Segoe UI, sans-serif" font-size="15" text-anchor="start" fill="#000000">Takeaway: compare equal event counts and outputs. Fewer action executions are a mechanism to investigate, not a measured cost saving.</text>
+</svg>

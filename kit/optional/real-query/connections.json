@@ -1,0 +1,16 @@
+{
+  "managedApiConnections": {
+    "azuremonitorlogs": {
+      "api": { "id": "@appsetting('AzureMonitorLogsApiId')" },
+      "authentication": { "type": "ManagedServiceIdentity" },
+      "connection": { "id": "@appsetting('AzureMonitorLogsConnectionId')" },
+      "connectionProperties": {
+        "authentication": {
+          "audience": "https://management.core.windows.net/",
+          "type": "ManagedServiceIdentity"
+        }
+      },
+      "connectionRuntimeUrl": "@appsetting('AzureMonitorLogsRuntimeUrl')"
+    }
+  }
+}

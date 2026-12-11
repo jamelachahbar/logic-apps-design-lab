@@ -1,0 +1,42 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "manual": { "type": "Request", "kind": "Http", "inputs": { "schema": { "type": "object" } }, "correlation": { "clientTrackingId": "@coalesce(triggerBody()?['testId'], guid())" } }
+    },
+    "actions": {
+      "For_each_event": {
+        "type": "Foreach",
+        "foreach": "@triggerBody()?['events']",
+        "runtimeConfiguration": { "concurrency": { "repetitions": 20 } },
+        "actions": {
+          "Normalize": {
+            "type": "Compose",
+            "inputs": {
+              "seq": "@items('For_each_event')?['seq']",
+              "testId": "@items('For_each_event')?['testId']",
+              "source": "@items('For_each_event')?['source']",
+              "severity": "@toUpper(coalesce(items('For_each_event')?['severity'], 'info'))",
+              "entity": "@items('For_each_event')?['entity']"
+            },
+            "runAfter": {}
+          },
+          "Enrich": {
+            "type": "Compose",
+            "inputs": "@setProperty(outputs('Normalize'), 'routedTo', if(equals(outputs('Normalize')?['severity'], 'HIGH'), 'sentinel-priority', 'sentinel-default'))",
+            "runAfter": { "Normalize": [ "Succeeded" ] }
+          }
+        },
+        "runAfter": {}
+      },
+      "Response": {
+        "type": "Response", "kind": "Http",
+        "inputs": { "statusCode": 200, "body": { "processed": "@length(triggerBody()?['events'])", "results": "@result('For_each_event')" } },
+        "runAfter": { "For_each_event": [ "Succeeded" ] }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}

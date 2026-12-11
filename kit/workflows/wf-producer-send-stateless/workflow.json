@@ -1,0 +1,52 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "manual": { "type": "Request", "kind": "Http", "inputs": { "schema": { "type": "object", "required": [ "testId", "rows" ], "properties": { "testId": { "type": "string" }, "rows": { "type": "array" } } } }, "correlation": { "clientTrackingId": "@triggerBody()?['testId']" } }
+    },
+    "actions": {
+      "For_each_row": {
+        "type": "Foreach",
+        "foreach": "@triggerBody()?['rows']",
+        "actions": {
+          "Send_event": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": { "eventHubName": "@appsetting('eventHubProducer_name')", "eventData": { "contentData": "@string(item())" } },
+              "serviceProviderConfiguration": { "connectionName": "eventHubProducer", "operationId": "sendEvent", "serviceProviderId": "/serviceProviders/eventHub" }
+            },
+            "runAfter": {}
+          }
+        },
+        "runAfter": {},
+        "runtimeConfiguration": { "concurrency": { "repetitions": 20 } }
+      },
+      "Response": {
+        "type": "Response",
+        "kind": "Http",
+        "inputs": { "statusCode": 200, "body": { "testId": "@triggerBody()?['testId']", "childRunId": "@workflow().run.name", "pattern": "stateless-chunk-sender", "requested": "@length(triggerBody()?['rows'])", "sent": "@length(triggerBody()?['rows'])", "sendActions": "@length(triggerBody()?['rows'])", "firstSeq": "@first(triggerBody()?['rows'])?['seq']", "lastSeq": "@last(triggerBody()?['rows'])?['seq']" } },
+        "runAfter": { "For_each_row": [ "Succeeded" ] }
+      },
+      "Failure_response": {
+        "type": "Response",
+        "kind": "Http",
+        "inputs": {
+          "statusCode": 500,
+          "body": {
+            "success": false,
+            "error": "One or more Send event actions failed; this chunk may be partially delivered",
+            "testId": "@triggerBody()?['testId']",
+            "childRunId": "@workflow().run.name",
+            "operation": "For_each_row",
+            "status": "@actions('For_each_row')?['status']",
+            "errorCode": "@coalesce(actions('For_each_row')?['error']?['code'], actions('For_each_row')?['code'])"
+          }
+        },
+        "runAfter": { "For_each_row": [ "Failed", "TimedOut" ] }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateless"
+}

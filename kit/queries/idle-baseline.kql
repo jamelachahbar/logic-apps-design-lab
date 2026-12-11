@@ -1,0 +1,5 @@
+// Idle baseline: storage ops per hour while no tests run (host leases, timers, queue polling)
+union StorageBlobLogs, StorageTableLogs, StorageQueueLogs, StorageFileLogs
+| where TimeGenerated > ago(24h)
+| summarize OpsPerHour = count() by bin(TimeGenerated, 1h), Type
+| order by TimeGenerated asc

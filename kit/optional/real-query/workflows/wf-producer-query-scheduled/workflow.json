@@ -1,0 +1,59 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "Recurrence": {
+        "type": "Recurrence",
+        "recurrence": { "frequency": "Minute", "interval": 5 }
+      }
+    },
+    "actions": {
+      "Run_query_and_list_results_V2": {
+        "type": "ApiConnection",
+        "inputs": {
+          "host": { "connection": { "referenceName": "azuremonitorlogs" } },
+          "method": "post",
+          "path": "/queryDataV2",
+          "queries": {
+            "subscriptions": "@appsetting('RealQuerySubscriptionId')",
+            "resourcegroups": "@appsetting('RealQueryResourceGroup')",
+            "resourcetype": "Log Analytics Workspace",
+            "resourcename": "@appsetting('RealQueryWorkspaceName')"
+          },
+          "body": {
+            "query": "LabSecurityEvents_CL | where TimeGenerated > ago(5m) | order by Seq asc | project seq=Seq, testId=TestId, source=Source, timeGenerated=TimeGenerated, deviceName=DeviceName, actionType=ActionType",
+            "timerangetype": "2",
+            "timerange": { "relativeTimeRange": "Last 24 hours" }
+          }
+        },
+        "runAfter": {}
+      },
+      "For_each_row": {
+        "type": "Foreach",
+        "foreach": "@body('Run_query_and_list_results_V2')?['value']",
+        "actions": {
+          "Send_event": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "eventHubName": "@appsetting('eventHubProducer_name')",
+                "eventData": { "contentData": "@string(item())" }
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "eventHubProducer",
+                "operationId": "sendEvent",
+                "serviceProviderId": "/serviceProviders/eventHub"
+              }
+            },
+            "runAfter": {}
+          }
+        },
+        "runAfter": { "Run_query_and_list_results_V2": [ "Succeeded" ] },
+        "runtimeConfiguration": { "concurrency": { "repetitions": 1 } }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}

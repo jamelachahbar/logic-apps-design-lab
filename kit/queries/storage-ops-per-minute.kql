@@ -1,0 +1,6 @@
+// Storage operations per minute, to compare scenarios side by side and to see the idle baseline
+union StorageBlobLogs, StorageTableLogs, StorageQueueLogs, StorageFileLogs
+| where TimeGenerated > ago(6h)
+| extend Service = case(Type == 'StorageBlobLogs','Blob', Type == 'StorageTableLogs','Table', Type == 'StorageQueueLogs','Queue','File')
+| summarize Ops = count() by bin(TimeGenerated, 1m), Service
+| render timechart

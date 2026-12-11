@@ -1,0 +1,43 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "When_events_arrive": {
+        "type": "ServiceProvider",
+        "inputs": {
+          "parameters": { "eventHubName": "@appsetting('eventHub_name')", "consumerGroup": "la-spliton" },
+          "serviceProviderConfiguration": { "connectionName": "eventHub", "operationId": "receiveEvents", "serviceProviderId": "/serviceProviders/eventHub" }
+        },
+        "splitOn": "@triggerOutputs()?['body']"
+      }
+    },
+    "actions": {
+      "Decode_event": {
+        "type": "Compose",
+        "inputs": "@json(coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData']))",
+        "runAfter": {}
+      },
+      "Transform_event": {
+        "type": "Compose",
+        "inputs": {
+          "seq": "@outputs('Decode_event')?['seq']",
+          "testId": "@outputs('Decode_event')?['testId']",
+          "source": "@outputs('Decode_event')?['source']",
+          "entity": "@outputs('Decode_event')?['entity']",
+          "severity": "@toUpper(coalesce(outputs('Decode_event')?['severity'], 'info'))",
+          "routedTo": "@if(equals(toUpper(coalesce(outputs('Decode_event')?['severity'], 'info')), 'HIGH'), 'sentinel-priority', 'sentinel-default')"
+        },
+        "runAfter": { "Decode_event": [ "Succeeded" ] }
+      },
+      "Summary": {
+        "type": "Compose",
+        "inputs": { "testId": "@outputs('Decode_event')?['testId']", "processed": 1, "events": "@createArray(outputs('Transform_event'))" },
+        "trackedProperties": { "testId": "@outputs('Summary')?['testId']", "processed": "@outputs('Summary')?['processed']" },
+        "runAfter": { "Transform_event": [ "Succeeded" ] }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}

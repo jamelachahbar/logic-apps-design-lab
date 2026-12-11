@@ -1,0 +1,57 @@
+name: Publish interactive lab
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/pages.yml'
+      - 'manual/**'
+      - 'kit/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Check kit offline
+        shell: powershell
+        run: .\kit\scripts\test-local.ps1
+      - name: Build static manual and kit download
+        working-directory: manual
+        run: npm run build
+      - name: Test manual
+        working-directory: manual
+        run: npm test
+      - name: Upload only publishable static output
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: manual/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

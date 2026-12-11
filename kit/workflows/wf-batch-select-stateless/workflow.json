@@ -1,0 +1,60 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "manual": { "type": "Request", "kind": "Http", "inputs": { "schema": { "type": "object" } }, "correlation": { "clientTrackingId": "@coalesce(triggerBody()?['testId'], guid())" } }
+    },
+    "actions": {
+      "Try": {
+        "type": "Scope",
+        "actions": {
+          "Transform_all": {
+            "type": "Select",
+            "inputs": {
+              "from": "@triggerBody()?['events']",
+              "select": {
+                "seq": "@item()?['seq']",
+                "testId": "@item()?['testId']",
+                "source": "@item()?['source']",
+                "severity": "@toUpper(coalesce(item()?['severity'], 'info'))",
+                "entity": "@item()?['entity']",
+                "routedTo": "@if(equals(toUpper(coalesce(item()?['severity'], 'info')), 'HIGH'), 'sentinel-priority', 'sentinel-default')"
+              }
+            },
+            "runAfter": {}
+          }
+        },
+        "runAfter": {}
+      },
+      "Catch": {
+        "type": "Scope",
+        "actions": { "Failure_details": { "type": "Compose", "inputs": "@result('Try')", "runAfter": {} } },
+        "runAfter": { "Try": [ "Failed", "TimedOut" ] }
+      },
+      "Finally": {
+        "type": "Scope",
+        "actions": {
+          "Response": {
+            "type": "Response",
+            "kind": "Http",
+            "inputs": {
+              "statusCode": "@if(equals(actions('Try')?['status'], 'Succeeded'), 200, 422)",
+              "body": {
+                "success": "@equals(actions('Try')?['status'], 'Succeeded')",
+                "processed": "@if(equals(actions('Try')?['status'], 'Succeeded'), length(body('Transform_all')), 0)",
+                "events": "@if(equals(actions('Try')?['status'], 'Succeeded'), body('Transform_all'), json('[]'))",
+                "error": "@if(equals(actions('Try')?['status'], 'Succeeded'), null, outputs('Failure_details'))",
+                "testId": "@triggerBody()?['testId']"
+              }
+            },
+            "runAfter": {}
+          }
+        },
+        "runAfter": { "Catch": [ "Succeeded", "Skipped" ] }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateless"
+}

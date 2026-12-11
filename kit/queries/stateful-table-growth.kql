@@ -1,0 +1,7 @@
+// Write operations against the runtime tables (flow/run/action history), a proxy for history volume
+StorageTableLogs
+| where TimeGenerated > ago(6h)
+| where OperationName in ("InsertEntity","InsertOrReplaceEntity","InsertOrMergeEntity","UpdateEntity","MergeEntity","EntityGroupTransaction")
+| extend TableName = tostring(split(tostring(parse_url(Uri).Path), "/")[1])
+| summarize Writes = count() by TableName
+| order by Writes desc

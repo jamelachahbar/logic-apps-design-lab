@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" role="img" aria-labelledby="title description">
+<title id="title">1. One event: where does processing run?</title><desc id="description">Blue = stateful action. Green = stateless action. Gray = caller/input. All routes return the same transformed event.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#495057"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="24" y="42" font-family="Segoe UI, sans-serif" font-size="26" text-anchor="start" fill="#000000">1. One event: where does processing run?</text>
+<text x="24" y="80" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="start" fill="#000000">Blue = stateful action. Green = stateless action. Gray = caller/input. All routes return the same transformed event.</text>
+<line x1="24" y1="115" x2="1416" y2="115" stroke="#d9dfe5"/>
+<text x="24" y="158" font-family="Cascadia Code, monospace" font-size="14" text-anchor="start" fill="#000000">wf-perevent-stateful</text>
+<text x="24" y="195" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="start" fill="#000000">Stateful</text>
+<text x="24" y="226" font-family="Segoe UI, sans-serif" font-size="14" text-anchor="start" fill="#000000">Fully stateful baseline</text>
+<rect x="290" y="144" width="240" height="120" rx="6" fill="#F3F2F1" stroke="#495057" stroke-width="2"/>
+<text x="410" y="209" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">One HTTP event</text>
+<path d="M533,204 L556,204" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="560" y="144" width="240" height="120" rx="6" fill="#CFE4FA" stroke="#0078D4" stroke-width="2"/>
+<text x="680" y="209" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Normalize</text>
+<path d="M803,204 L826,204" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="830" y="144" width="240" height="120" rx="6" fill="#CFE4FA" stroke="#0078D4" stroke-width="2"/>
+<text x="950" y="209" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Enrich</text>
+<path d="M1073,204 L1096,204" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="1100" y="144" width="240" height="120" rx="6" fill="#CFE4FA" stroke="#0078D4" stroke-width="2"/>
+<text x="1220" y="209" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Return event</text>
+<text x="290" y="308" font-family="Segoe UI, sans-serif" font-size="14" text-anchor="start" fill="#000000">Transformation and run history live in one durable workflow. Compare this with the standalone stateless version.</text>
+<line x1="24" y1="355" x2="1416" y2="355" stroke="#d9dfe5"/>
+<text x="24" y="398" font-family="Cascadia Code, monospace" font-size="14" text-anchor="start" fill="#000000">wf-perevent-stateless</text>
+<text x="24" y="435" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="start" fill="#000000">Stateless</text>
+<text x="24" y="466" font-family="Segoe UI, sans-serif" font-size="14" text-anchor="start" fill="#000000">Standalone test AND child</text>
+<rect x="290" y="384" width="240" height="120" rx="6" fill="#F3F2F1" stroke="#495057" stroke-width="2"/>
+<text x="410" y="449" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">One HTTP event</text>
+<path d="M533,444 L556,444" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="560" y="384" width="240" height="120" rx="6" fill="#DFF6DD" stroke="#107C10" stroke-width="2"/>
+<text x="680" y="449" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Normalize</text>
+<path d="M803,444 L826,444" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="830" y="384" width="240" height="120" rx="6" fill="#DFF6DD" stroke="#107C10" stroke-width="2"/>
+<text x="950" y="449" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Enrich</text>
+<path d="M1073,444 L1096,444" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="1100" y="384" width="240" height="120" rx="6" fill="#DFF6DD" stroke="#107C10" stroke-width="2"/>
+<text x="1220" y="449" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Return summary</text>
+<text x="290" y="548" font-family="Segoe UI, sans-serif" font-size="14" text-anchor="start" fill="#000000">The same transformation runs inside Try / Catch / Finally. No durable child action history by default.</text>
+<line x1="24" y1="595" x2="1416" y2="595" stroke="#d9dfe5"/>
+<text x="24" y="638" font-family="Cascadia Code, monospace" font-size="14" text-anchor="start" fill="#000000">wf-perevent-hybrid</text>
+<text x="24" y="675" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="start" fill="#000000">Stateful</text>
+<text x="24" y="706" font-family="Segoe UI, sans-serif" font-size="14" text-anchor="start" fill="#000000">Durable parent from video</text>
+<rect x="290" y="624" width="240" height="120" rx="6" fill="#F3F2F1" stroke="#495057" stroke-width="2"/>
+<text x="410" y="689" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">One HTTP event</text>
+<path d="M533,684 L556,684" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="560" y="624" width="240" height="120" rx="6" fill="#CFE4FA" stroke="#0078D4" stroke-width="2"/>
+<text x="680" y="678" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Parent invokes</text><text x="680" y="700.4" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">child and waits</text>
+<path d="M803,684 L826,684" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="830" y="624" width="240" height="120" rx="6" fill="#DFF6DD" stroke="#107C10" stroke-width="2"/>
+<text x="950" y="678" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Stateless child</text><text x="950" y="700.4" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Normalize + Enrich</text>
+<path d="M1073,684 L1096,684" fill="none" stroke="#495057" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="1100" y="624" width="240" height="120" rx="6" fill="#CFE4FA" stroke="#0078D4" stroke-width="2"/>
+<text x="1220" y="678" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">Parent returns</text><text x="1220" y="700.4" font-family="Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#000000">child summary</text>
+<text x="290" y="788" font-family="Segoe UI, sans-serif" font-size="14" text-anchor="start" fill="#000000">The parent persists orchestration, not the internal child checkpoints. Child failure is returned explicitly as HTTP 502.</text>
+<text x="24" y="872" font-family="Segoe UI, sans-serif" font-size="15" text-anchor="start" fill="#000000">Takeaway: hybrid changes the persistence boundary; it is not automatically faster or cheaper for a tiny two-action transformation.</text>
+</svg>

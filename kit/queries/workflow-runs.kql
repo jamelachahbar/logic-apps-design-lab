@@ -1,0 +1,12 @@
+// Set the experiment window and Logic App resource ID before execution.
+let t0 = datetime(2026-11-13T09:00:00Z);
+let t1 = datetime(2026-11-13T09:20:00Z);
+let logicAppResourceId = '/subscriptions/REPLACE/resourceGroups/REPLACE/providers/Microsoft.Web/sites/REPLACE';
+LogicAppWorkflowRuntime
+| where TimeGenerated between (t0 .. t1)
+| where _ResourceId =~ logicAppResourceId
+| where OperationName endswith 'workflowRunCompleted'
+| summarize arg_max(TimeGenerated, *) by WorkflowName, RunId
+| extend DurationMs = datetime_diff('millisecond', EndTime, StartTime)
+| summarize Runs = count(), FailedRuns = countif(Status != 'Succeeded'), P50ms = percentile(DurationMs, 50), P95ms = percentile(DurationMs, 95) by WorkflowName
+| order by Runs desc

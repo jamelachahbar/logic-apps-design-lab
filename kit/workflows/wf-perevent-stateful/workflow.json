@@ -1,0 +1,34 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "manual": { "type": "Request", "kind": "Http", "inputs": { "schema": { "type": "object" } }, "correlation": { "clientTrackingId": "@coalesce(triggerBody()?['testId'], guid())" } }
+    },
+    "actions": {
+      "Normalize": {
+        "type": "Compose",
+        "inputs": {
+          "seq": "@triggerBody()?['seq']",
+          "testId": "@triggerBody()?['testId']",
+          "source": "@triggerBody()?['source']",
+          "severity": "@toUpper(coalesce(triggerBody()?['severity'], 'info'))",
+          "entity": "@triggerBody()?['entity']"
+        },
+        "runAfter": {}
+      },
+      "Enrich": {
+        "type": "Compose",
+        "inputs": "@setProperty(outputs('Normalize'), 'routedTo', if(equals(outputs('Normalize')?['severity'], 'HIGH'), 'sentinel-priority', 'sentinel-default'))",
+        "runAfter": { "Normalize": [ "Succeeded" ] }
+      },
+      "Response": {
+        "type": "Response", "kind": "Http",
+        "inputs": { "statusCode": 200, "body": { "processed": 1, "events": "@createArray(outputs('Enrich'))" } },
+        "runAfter": { "Enrich": [ "Succeeded" ] }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}

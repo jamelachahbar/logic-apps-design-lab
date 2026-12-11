@@ -1,0 +1,95 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "manual": { "type": "Request", "kind": "Http", "inputs": { "schema": { "type": "object", "required": [ "testId", "rows" ], "properties": { "testId": { "type": "string" }, "rows": { "type": "integer" }, "startSeq": { "type": "integer" }, "chunkSize": { "type": "integer" } } } }, "correlation": { "clientTrackingId": "@triggerBody()?['testId']" } }
+    },
+    "actions": {
+      "Query_rows": {
+        "type": "Select",
+        "inputs": {
+          "from": "@range(coalesce(triggerBody()?['startSeq'], 0), triggerBody()?['rows'])",
+          "select": {
+            "seq": "@item()",
+            "testId": "@triggerBody()?['testId']",
+            "source": "synthetic-lab",
+            "timeGenerated": "@utcNow()",
+            "deviceName": "@concat('host-', string(mod(item(), 50)))",
+            "actionType": "@createArray('ProcessCreated', 'NetworkConnection', 'FileCreated', 'LogonSuccess')[mod(item(), 4)]"
+          }
+        },
+        "runAfter": {}
+      },
+      "Initialize_chunk_results": {
+        "type": "InitializeVariable",
+        "inputs": { "variables": [ { "name": "chunkResults", "type": "array", "value": [] } ] },
+        "runAfter": { "Query_rows": [ "Succeeded" ] }
+      },
+      "For_each_chunk": {
+        "type": "Foreach",
+        "foreach": "@chunk(body('Query_rows'), coalesce(triggerBody()?['chunkSize'], 100))",
+        "actions": {
+          "Invoke_sender": {
+            "type": "Workflow",
+            "inputs": {
+              "host": { "workflow": { "id": "wf-producer-send-stateless" } },
+              "body": { "testId": "@triggerBody()?['testId']", "rows": "@items('For_each_chunk')" },
+              "retryPolicy": { "type": "none" }
+            },
+            "runAfter": {}
+          },
+          "Record_chunk_result": {
+            "type": "AppendToArrayVariable",
+            "inputs": {
+              "name": "chunkResults",
+              "value": {
+                "firstSeq": "@first(items('For_each_chunk'))?['seq']",
+                "lastSeq": "@last(items('For_each_chunk'))?['seq']",
+                "rows": "@length(items('For_each_chunk'))",
+                "status": "@actions('Invoke_sender')?['status']",
+                "invocationCode": "@actions('Invoke_sender')?['code']",
+                "childRunId": "@outputs('Invoke_sender')?['body']?['childRunId']",
+                "childStatus": "@outputs('Invoke_sender')?['body']?['status']",
+                "childCode": "@outputs('Invoke_sender')?['body']?['errorCode']"
+              }
+            },
+            "runAfter": { "Invoke_sender": [ "Succeeded", "Failed", "TimedOut" ] }
+          }
+        },
+        "runAfter": { "Initialize_chunk_results": [ "Succeeded" ] },
+        "runtimeConfiguration": { "concurrency": { "repetitions": 5 } }
+      },
+      "Failed_chunks": {
+        "type": "Query",
+        "inputs": { "from": "@variables('chunkResults')", "where": "@not(equals(item()?['status'], 'Succeeded'))" },
+        "runAfter": { "For_each_chunk": [ "Succeeded", "Failed", "TimedOut" ] }
+      },
+      "All_chunks_sent": {
+        "type": "If",
+        "expression": { "and": [ { "equals": [ "@length(body('Failed_chunks'))", 0 ] }, { "equals": [ "@length(variables('chunkResults'))", "@length(chunk(body('Query_rows'), coalesce(triggerBody()?['chunkSize'], 100)))" ] } ] },
+        "actions": {
+          "Response": {
+            "type": "Response",
+            "kind": "Http",
+            "inputs": { "statusCode": 200, "body": { "testId": "@triggerBody()?['testId']", "pattern": "stateful-chunk-orchestrator-stateless-sender", "requested": "@triggerBody()?['rows']", "sent": "@length(body('Query_rows'))", "sendActions": "@length(body('Query_rows'))", "childCalls": "@length(variables('chunkResults'))", "chunkSize": "@coalesce(triggerBody()?['chunkSize'], 100)", "firstSeq": "@first(body('Query_rows'))?['seq']", "lastSeq": "@last(body('Query_rows'))?['seq']" } },
+            "runAfter": {}
+          }
+        },
+        "else": {
+          "actions": {
+            "Failure_response": {
+              "type": "Response",
+              "kind": "Http",
+              "inputs": { "statusCode": 502, "body": { "success": false, "error": "One or more stateless chunk senders failed; other chunks may already be in Event Hubs. Re-request only the failed seq ranges.", "testId": "@triggerBody()?['testId']", "childCalls": "@length(variables('chunkResults'))", "failedChunks": "@body('Failed_chunks')" } },
+              "runAfter": {}
+            }
+          }
+        },
+        "runAfter": { "Failed_chunks": [ "Succeeded" ] }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}

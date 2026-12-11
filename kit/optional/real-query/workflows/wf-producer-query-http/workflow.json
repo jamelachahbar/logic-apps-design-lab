@@ -1,0 +1,121 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "manual": {
+        "type": "Request",
+        "kind": "Http",
+        "inputs": {
+          "schema": {
+            "type": "object",
+            "required": ["testId", "rows"],
+            "properties": {
+              "testId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
+              "rows": {"type": "integer", "minimum": 1, "maximum": 100000},
+              "startSeq": {"type": "integer", "minimum": 0}
+            }
+          }
+        },
+        "correlation": {"clientTrackingId": "@triggerBody()?['testId']"}
+      }
+    },
+    "actions": {
+      "Run_query_HTTP": {
+        "type": "Http",
+        "inputs": {
+          "uri": "@concat('https://api.loganalytics.azure.com/v1/workspaces/', appsetting('RealQueryWorkspaceId'), '/query')",
+          "method": "POST",
+          "headers": {"Content-Type": "application/json"},
+          "authentication": {"type": "ManagedServiceIdentity", "audience": "https://api.loganalytics.io"},
+          "body": {
+            "query": "LabSecurityEvents_CL | where TestId == '@{triggerBody()?['testId']}' | where Seq >= @{coalesce(triggerBody()?['startSeq'], 0)} and Seq < @{add(coalesce(triggerBody()?['startSeq'], 0), triggerBody()?['rows'])} | order by Seq asc | project seq=Seq, testId=TestId, source=Source, timeGenerated=TimeGenerated, deviceName=DeviceName, actionType=ActionType",
+            "timespan": "P1D"
+          }
+        },
+        "runAfter": {}
+      },
+      "Complete_query_result": {
+        "type": "If",
+        "expression": "@and(not(contains(body('Run_query_HTTP'), 'error')), equals(length(body('Run_query_HTTP')?['tables']?[0]?['rows']), triggerBody()?['rows']))",
+        "actions": {
+          "For_each_row": {
+            "type": "Foreach",
+            "foreach": "@body('Run_query_HTTP')['tables'][0]['rows']",
+            "actions": {
+              "Send_event": {
+                "type": "ServiceProvider",
+                "inputs": {
+                  "parameters": {
+                    "eventHubName": "@appsetting('eventHubProducer_name')",
+                    "eventData": {
+                      "contentData": "@string(addProperty(addProperty(addProperty(addProperty(addProperty(addProperty(json('{}'), 'seq', item()[0]), 'testId', item()[1]), 'source', item()[2]), 'timeGenerated', item()[3]), 'deviceName', item()[4]), 'actionType', item()[5]))"
+                    }
+                  },
+                  "serviceProviderConfiguration": {
+                    "connectionName": "eventHubProducer",
+                    "operationId": "sendEvent",
+                    "serviceProviderId": "/serviceProviders/eventHub"
+                  }
+                },
+                "runAfter": {}
+              }
+            },
+            "runAfter": {},
+            "runtimeConfiguration": {"concurrency": {"repetitions": 1}}
+          },
+          "Response": {
+            "type": "Response",
+            "kind": "Http",
+            "inputs": {
+              "statusCode": 200,
+              "body": {
+                "testId": "@triggerBody()?['testId']",
+                "pattern": "real-query-http-msi-stateful-foreach-send-event",
+                "sent": "@length(body('Run_query_HTTP')['tables'][0]['rows'])",
+                "sendActions": "@length(body('Run_query_HTTP')['tables'][0]['rows'])",
+                "firstSeq": "@first(body('Run_query_HTTP')['tables'][0]['rows'])[0]",
+                "lastSeq": "@last(body('Run_query_HTTP')['tables'][0]['rows'])[0]"
+              }
+            },
+            "runAfter": {"For_each_row": ["Succeeded"]}
+          },
+          "Send_failure_response": {
+            "type": "Response",
+            "kind": "Http",
+            "inputs": {
+              "statusCode": 502,
+              "body": {"success": false, "error": "Event Hubs send failed. Partial delivery is possible; inspect run history before replaying.", "testId": "@triggerBody()?['testId']"}
+            },
+            "runAfter": {"For_each_row": ["Failed", "TimedOut"]}
+          }
+        },
+        "else": {
+          "actions": {
+            "Incomplete_query_response": {
+              "type": "Response",
+              "kind": "Http",
+              "inputs": {
+                "statusCode": 409,
+                "body": {"success": false, "error": "Query result incomplete or row count differs from request. No events sent. Verify ingestion and sequence range before retrying.", "testId": "@triggerBody()?['testId']"}
+              },
+              "runAfter": {}
+            }
+          }
+        },
+        "runAfter": {"Run_query_HTTP": ["Succeeded"]}
+      },
+      "Query_failure_response": {
+        "type": "Response",
+        "kind": "Http",
+        "inputs": {
+          "statusCode": 502,
+          "body": {"success": false, "error": "HTTP Log Analytics query failed. Inspect run history; no events sent.", "testId": "@triggerBody()?['testId']"}
+        },
+        "runAfter": {"Run_query_HTTP": ["Failed", "TimedOut"]}
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="A self-paced Azure Logic Apps Standard lab and technical reference for developers, operators, and architects.">
+  <title>Logic Apps design lab</title>
+  <link rel="icon" type="image/svg+xml" href="./logic-apps.svg">
+  <script>
+    (() => {
+      const param = new URLSearchParams(window.location.search).get("clawpilotTheme");
+      const theme = param === "dark" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#stage-content">Skip to lab content</a>
+  <header class="masthead">
+    <a class="brand" href="#home"><span class="brand-icon" aria-hidden="true"><img src="./logic-apps.svg" alt="" width="40" height="40"></span><span>Logic Apps <strong>Design lab</strong><small>SELF-PACED LEARNING + REFERENCE</small></span></a>
+    <div class="header-actions"><span class="badge">Azure Logic Apps Standard</span><button data-open-environment>Your environment</button><button id="theme" aria-label="Switch color theme">Light / dark</button></div>
+  </header>
+  <div id="storage-warning" class="notice warning" role="alert" hidden></div>
+  <div class="layout">
+    <aside class="sidebar">
+      <nav class="manual-nav" aria-label="Manual sections"><button data-page="home">Start here</button><button data-page="mission">Architecture mission</button><button data-page="decision">Decision worksheet</button><button data-page="reference">Quick reference</button></nav>
+      <div class="progress-label"><strong>Lab checkpoints</strong><span id="progress-count"></span></div>
+      <progress id="progress" aria-label="Self-reported lab checkpoints"></progress>
+      <p class="fine">Browser-local progress, not Azure verification.</p>
+      <label class="search-label" for="stage-search">Find a lab topic</label>
+      <input id="stage-search" type="search" placeholder="e.g. failure, batch, storage" aria-controls="stages" autocomplete="off">
+      <p class="fine" id="search-status" role="status" hidden></p>
+      <button class="text-button clear-search" id="clear-search" hidden>Clear search</button>
+      <details class="topic-menu" id="topic-menu" open><summary>Browse lab topics</summary><nav id="stages" aria-label="Lab stages"></nav></details>
+      <button id="reset" class="quiet">Reset learning progress</button>
+    </aside>
+    <main>
+      <details class="environment" id="environment">
+        <summary>Your lab environment <span>Only needed for live Azure tests</span></summary>
+        <p>For live tests only: use the actual folder where you saved the repository or kit, regardless of its name. Leave the folder blank to be asked in PowerShell. This website cannot detect your local folders.</p>
+        <p>Click Apply environment after changes, then copy the updated commands. Replace the all-zero subscription before running Azure commands.</p>
+        <p>Names only. Never enter keys, tokens, connection strings, signed callback URLs or the contents of lab-outputs.json. Values stay in this browser.</p>
+        <form id="settings">
+          <label>Repository or kit folder (optional)<input name="kitPath" spellcheck="false" placeholder="Paste your actual folder, or leave blank"></label>
+          <label>Subscription ID<input name="subscriptionId" spellcheck="false" required></label>
+          <label>Resource group<input name="resourceGroup" spellcheck="false" required></label>
+          <label>Azure region<input name="location" spellcheck="false" required></label>
+          <button type="submit">Apply environment</button>
+        </form>
+        <p id="settings-status" role="status"></p>
+      </details>
+      <article id="stage-content" tabindex="-1"></article>
+    </main>
+  </div>
+  <footer>Synthetic events only. No Sentinel delivery. No automatic Azure operations.<span>Learn the boundary. Measure the trade-off.</span></footer>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript>This interactive manual needs JavaScript. Enable it to view stages and copy commands.</noscript>
+</body>
+</html>

@@ -1,0 +1,5 @@
+Service,PriceEURPer10000Transactions,Source
+blobServices,,Enter regional rate and pricing URL/export
+tableServices,,Enter regional rate and pricing URL/export
+queueServices,,Enter regional rate and pricing URL/export
+fileServices,,Enter regional rate and pricing URL/export
