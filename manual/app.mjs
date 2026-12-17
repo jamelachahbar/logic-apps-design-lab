@@ -1,9 +1,8 @@
 import { defaults, stages, instructions, troubleshooting, setup, validateSettings, escapeHtml } from './data.mjs';
 import { createExplorer, renderExplorer, updateExplorer, traceAction, simulationModel } from './visuals.mjs';
-import { learningPaths, renderHome, renderReference, renderPatternVideo, searchStages, setupChoices, setupTasks, renderLabModes, renderSetupChecklist, renderSetupStart, renderSetupTask } from './guide.mjs';
-import { architecturePaths, decisionFields, scenarioGoals, parseDecisionDraft, decisionMarkdown, renderMission, renderArchitecturePath, renderExperiment, renderDecision } from './journey.mjs';
+import { learningPaths, renderHome, renderReference, searchStages, setupChoices, setupTasks, renderSetupStart, renderSetupTask } from './guide.mjs';
+import { architecturePaths, decisionFields, scenarioGoals, parseDecisionDraft, decisionMarkdown, renderMission, renderArchitecturePath, renderDecision, labSequence, exerciseGuidance, coreInstructions, renderExerciseGuidance, renderJourneyNavigation } from './journey.mjs';
 import { guidedScenarios, maximumReportBytes, parseGuidedReport, guidedPrediction, guidedEvidence, renderGuidedLab, renderGuidedResult } from './guided.mjs';
-import { renderTestPlan } from './test-plans.mjs';
 import { createTestRunner } from './runner-ui.mjs';
 
 export { escapeHtml } from './data.mjs';
@@ -48,6 +47,20 @@ export function parseState(raw) {
 
 export function selectedStage(hash) {
   return stages.find(stage => `#${stage.id}` === hash) || stages[0];
+}
+
+export function renderStageNavigation(mode, currentId, checks, query = '') {
+  const sequence = labSequence(mode);
+  const matches = searchStages(query).filter(stage => sequence.includes(stage)).sort((a, b) => sequence.indexOf(a) - sequence.indexOf(b));
+  let group = '';
+  const html = matches.map(stage => {
+    const heading = stage.group === group ? '' : `<p class="nav-group">${escapeHtml(stage.group)}</p>`;
+    group = stage.group;
+    const done = stage.checks.filter((_, n) => checks.includes(`${stage.id}:${n}`)).length;
+    return `${heading}<button class="stage-link" data-stage="${stage.id}" ${currentId === stage.id ? 'aria-current="step"' : ''}>
+      <span class="stage-number">${String(sequence.indexOf(stage) + 1).padStart(2, '0')}</span><span>${escapeHtml(stage.short)}</span>${mode === 'simulation' ? '' : `<span class="stage-count">${done}/${stage.checks.length}</span>`}</button>`;
+  }).join('') || '<p class="fine">No topics match. Try stateful, Event Hubs, or measurement.</p>';
+  return { html, count: matches.length, total: sequence.length };
 }
 
 function start() {
@@ -115,20 +128,12 @@ function start() {
   });
 
   function renderNavigation() {
-    let group = '';
     const current = pageKind() === 'stage' ? selectedStage(location.hash) : null;
     const query = $('#stage-search').value.trim();
-    const matches = searchStages(query);
-    $('#stages').innerHTML = matches.map(stage => {
-      const index = stages.indexOf(stage);
-      const heading = stage.group === group ? '' : `<p class="nav-group">${escapeHtml(stage.group)}</p>`;
-      group = stage.group;
-      const done = stage.checks.filter((_, n) => state.checks.includes(`${stage.id}:${n}`)).length;
-      return `${heading}<button class="stage-link" data-stage="${stage.id}" ${current === stage ? 'aria-current="step"' : ''}>
-        <span class="stage-number">${String(index).padStart(2, '0')}</span><span>${escapeHtml(stage.short)}</span><span class="stage-count">${done}/${stage.checks.length}</span></button>`;
-    }).join('') || '<p class="fine">No topics match. Try stateful, Event Hubs, or measurement.</p>';
+    const navigation = renderStageNavigation(state.labMode, current?.id, state.checks, query);
+    $('#stages').innerHTML = navigation.html;
     $('#search-status').hidden = !query;
-    $('#search-status').textContent = `${matches.length} of ${stages.length} topics found.`;
+    $('#search-status').textContent = `${navigation.count} of ${navigation.total} exercises found.`;
     $('#clear-search').hidden = !query;
     if (query) $('#topic-menu').open = true;
     document.querySelectorAll('.manual-nav [data-page]').forEach(button => {
@@ -138,6 +143,10 @@ function start() {
     $('#progress').max = checkpointIds.size;
     $('#progress').value = state.checks.length;
     $('#progress-count').textContent = `${state.checks.length}/${checkpointIds.size}`;
+    $('#lab-progress').hidden = state.labMode === 'simulation';
+    const status = $('#stage-check-status');
+    if (status && current) status.textContent = `${current.checks.filter((_, n) => state.checks.includes(`${current.id}:${n}`)).length}/${current.checks.length} checkpoints self-reported for this exercise. Navigation does not verify Azure results.`;
+    $('#reset').hidden = Boolean(current);
   }
 
   let commands = [];
@@ -149,34 +158,41 @@ function start() {
     return `${folderHint}<div class="code-wrap"><div class="code-bar"><span>${escapeHtml(label)}</span>${copy ? `<button data-copy="${index}" aria-label="Copy ${escapeHtml(label)} command ${index + 1}">Copy</button>` : ''}</div><pre><code>${escapeHtml(text)}</code></pre></div>`;
   }
 
-  function instructionCard(stage, position) {
+  function instructionCard(stage, position, optional = false) {
     const item = stage.steps[position];
     const instruction = instructions[stage.id][position];
-    const isLast = position === stage.steps.length - 1;
-    const isReviewed = state.reviewedSteps.includes(instructionId(stage, position));
-    const walkthrough = state.readingMode === 'walkthrough';
+    const core = coreInstructions(stage);
+    const corePosition = core.indexOf(position);
+    const isLast = position === core.at(-1);
     const prepareFinish = stage.id === 'prepare' && isLast;
-    const taskType = prepareFinish ? 'Follow only your selected path' : item.code ? typeof item.code === 'string' && item.code.startsWith('{') ? 'Read the example' : 'Run locally in PowerShell' : 'Inspect and understand';
+    const ownerDeletion = Boolean(stage.deletion && isLast);
+    const sourceContext = `${item.title} ${instruction.where} ${instruction.actions.join(' ')}`;
+    const namedSources = stage.sources.filter(item => sourceContext.includes(item.name.split('/').at(item.name.endsWith('/workflow.json') ? -2 : -1)));
+    const relevantSources = namedSources.length ? namedSources : stage.sources.filter(item => item.name.startsWith('workflows/'));
+    const taskType = prepareFinish ? 'PowerShell / one-time setup' : ownerDeletion ? 'Owner decision / optional deletion' : item.code ? typeof item.code === 'string' && item.code.startsWith('{') ? 'Read the example' : 'PowerShell / run now' : 'Read or inspect / no script';
     const help = stage.id === 'eventhubs' ? [troubleshooting[2], troubleshooting[1]]
       : stage.id === 'measure' ? [troubleshooting[3], troubleshooting[1]]
         : ['stateless', 'hybrid', 'batch-child'].includes(stage.id) ? [troubleshooting[4], troubleshooting[1]]
           : troubleshooting.slice(0, 2);
-    return `<section class="task-card" aria-labelledby="task-title-${position}">
-      <div class="task-topline"><span class="step-index">INSTRUCTION ${String(position + 1).padStart(2, '0')} / ${String(stage.steps.length).padStart(2, '0')}</span><span class="task-kind">${taskType}</span></div>
-      <h2 id="task-title-${position}" tabindex="-1">${escapeHtml(item.title)}</h2>
+    const titleId = optional ? `extension-${stage.id}-${position}` : `task-title-${position}`;
+    return `<section class="task-card" aria-labelledby="${titleId}">
+      <div class="task-topline"><span class="step-index">${optional ? 'OPTIONAL EXTENSION / NOT REQUIRED TO CONTINUE' : `INSTRUCTION ${corePosition + 1} OF ${core.length}`}</span><span class="task-kind">${taskType}</span></div>
+      <h2 id="${titleId}" tabindex="-1">${escapeHtml(item.title)}</h2>
       <div class="where-to"><span aria-hidden="true">&rarr;</span><div><strong>Where to go</strong><span>${escapeHtml(instruction.where)}</span></div></div>
-      ${stage.id === 'prepare' && position === 0 ? '<p class="fine">This launcher selects Azure context itself. Configure Your lab environment later for the other manual commands.</p>' : ''}
       ${prepareFinish ? renderSetupTask(setupPath, stage, codeBlock) : `<ol class="action-list">${instruction.actions.map(text => `<li>${escapeHtml(text)}</li>`).join('')}</ol>`}
       ${stage.deploy && isLast && !prepareFinish ? `<details class="task-extra"><summary>Personal lab only: billable deployment</summary><p>Existing lab participants skip this. Owner approval required; costs continue while provisioned. After deployment, run the context check below.</p>${codeBlock(stage.deploy)}</details>` : ''}
+      ${stage.id === 'stateful' && position === 1 ? '<p class="notice">Already passed Prepare? Reuse its four-event report instead of rerunning this command. You can import that report below, then continue to inspect the matching Azure run history.</p>' : ''}
       ${item.code && !prepareFinish ? codeBlock(item.code, taskType === 'Read the example' ? 'JSON example' : 'PowerShell', taskType !== 'Read the example') : ''}
+      ${!item.code && !prepareFinish && !ownerDeletion ? '<p class="fine"><strong>No PowerShell command in this instruction.</strong> Read or inspect in the location above, then continue.</p>' : ''}
+      ${!prepareFinish && /source|definition|validator/i.test(`${item.title} ${instruction.where}`) ? `<details class="task-extra"><summary>Source for this instruction / opens a new tab</summary><ul class="sources">${relevantSources.map(item => `<li><a href="${item.href}" target="_blank" rel="noopener">${escapeHtml(item.name)}</a></li>`).join('')}</ul></details>` : ''}
+      ${!optional && stage.id !== 'prepare' && /\b(?:explorer|model)\b/i.test(instruction.where + instruction.actions.join(' ')) ? `<div id="concept-explorer">${renderExplorer(stage.id, explorers[stage.id])}</div>` : ''}
+      ${!optional && guidedScenarios[stage.id] && item.code ? renderGuidedLab(stage.id, '', guidedPredictions[stage.id], guidedReports[stage.id], { focused: true }) : ''}
+      ${stage.id === 'conclude' && position === 0 && !optional ? renderDecision(state.decisionDraft, { focused: true }) : ''}
       ${stage.deletion && isLast ? `<details class="task-extra destructive"><summary>Destructive: owner-approved deletion only</summary><p>Permanently deletes every resource in the group. Review -WhatIf and archive evidence first. Never run on a shared lab.</p>${codeBlock(stage.deletion)}</details>` : ''}
       <div class="look-for"><span class="verify-symbol" aria-hidden="true">&#10003;</span><div><h3>Check</h3><p>${escapeHtml(prepareFinish && !setupPath ? 'Choose a setup option, or use the browser simulation without Azure.' : instruction.verify)}</p></div></div>
-      <details class="task-extra"><summary>Why this step matters</summary><p>${escapeHtml(item.text)}</p></details>
       <details class="task-extra step-help"><summary>Stuck? Check these first</summary>${help.map(([title, text]) => `<h3>${escapeHtml(title)}</h3><p>${escapeHtml(text)}</p>`).join('')}</details>
-      <div class="task-controls">${walkthrough
-        ? `<button data-review-step="${position}" aria-pressed="${isReviewed}" class="${isReviewed ? 'reviewed-button' : 'primary'}">${isReviewed ? '&#10003; Reviewed' : 'Mark instruction reviewed'}</button>${isLast ? '<button data-jump="stage-review">Review actual results &rarr;</button>' : ''}`
-        : `<button data-instruction="${position - 1}" ${position === 0 ? 'disabled' : ''}>Back</button><button class="primary" data-review-instruction>${isLast ? 'Reviewed & verify' : 'Reviewed & next'} &rarr;</button>${!isLast ? `<button class="text-button" data-instruction="${position + 1}">Next without review</button>` : ''}`}
-      </div>
+      ${optional ? '' : `<div class="task-controls"><button data-instruction="${core[corePosition - 1]}" ${corePosition === 0 ? 'disabled' : ''}>Back</button><button class="primary" data-review-instruction ${prepareFinish && !setupPath ? 'disabled' : ''}>${isLast ? 'Continue to results' : 'Continue'} &rarr;</button>
+      </div><p class="fine">Moving between instructions records reading progress only. It never runs a script or verifies success.</p>`}
     </section>`;
   }
 
@@ -184,90 +200,70 @@ function start() {
     stopPlayback();
     commands = [];
     const simulation = state.labMode === 'simulation';
-    $('#environment').hidden = simulation;
+    if (simulation && pageKind() === 'stage' && selectedStage(location.hash).id === 'prepare') {
+      location.replace('#event');
+      return;
+    }
+    $('#environment').hidden = simulation || (pageKind() === 'stage' && !$('#environment').open);
+    document.querySelectorAll('.header-actions [data-open-environment]').forEach(button => { button.hidden = simulation || pageKind() === 'stage'; });
     if (pageKind() !== 'stage') {
       const kind = pageKind();
       const titles = { home: 'Start here', reference: 'Quick reference', mission: 'Architecture mission', decision: 'Decision worksheet' };
       document.title = `${titles[kind]} | Logic Apps design lab`;
-      $('#stage-content').innerHTML = kind === 'home' ? renderHome(state) : kind === 'mission' ? renderMission(architecture) : kind === 'decision' ? renderDecision(state.decisionDraft) : renderReference();
+      const returnStage = labSequence(state.labMode).find(stage => stage.id === state.lastStage);
+      const returnLink = kind !== 'home' ? `<div class="route-context"><span>Reference / outside the exercise path</span>${returnStage ? `<button data-resume>Return to ${escapeHtml(returnStage.short)} &rarr;</button>` : '<button data-page="home">Return to lab overview</button>'}</div>` : '';
+      const extensions = kind === 'reference' ? stages.filter(stage => exerciseGuidance[stage.id].optional?.length).map(stage => `<details class="secondary-panel"><summary>${escapeHtml(stage.short)} / advanced extensions</summary>${exerciseGuidance[stage.id].optional.map(index => instructionCard(stage, index, true)).join('')}</details>`).join('') : '';
+      $('#stage-content').innerHTML = returnLink + (kind === 'home' ? renderHome(state, { reviewing: reviewOpen.has(state.lastStage) }) : kind === 'mission' ? renderMission(architecture) : kind === 'decision' ? renderDecision(state.decisionDraft) : renderReference() + extensions);
       renderNavigation();
       return;
     }
     const stage = selectedStage(location.hash);
-    const index = stages.indexOf(stage);
-    const path = learningPaths.find(path => path.id === state.activePath && path.stages.includes(stage.id));
-    const navigationChanged = state.lastStage !== stage.id || Boolean(state.activePath && !path);
+    const sequence = labSequence(state.labMode);
+    const navigationChanged = state.lastStage !== stage.id || Boolean(state.activePath);
     state.lastStage = stage.id;
-    if (!path) state.activePath = null;
+    state.activePath = null;
     if (navigationChanged && !invalidSavedState) save();
-    const sequence = path ? path.stages.map(id => stages.find(stage => stage.id === id)) : stages;
     const sequenceIndex = sequence.indexOf(stage);
     document.title = `${stage.short} | Logic Apps design lab`;
     const answer = state.answers[stage.id];
-    const position = state.positions[stage.id] ?? 0;
-    const reviewed = stage.steps.filter((_, n) => state.reviewedSteps.includes(instructionId(stage, n))).length;
-    const walkthrough = state.readingMode === 'walkthrough';
-    const guided = guidedScenarios[stage.id];
-    const exploration = `${simulation ? '' : renderExperiment(stage.id)}<div id="concept-explorer">${renderExplorer(stage.id, explorers[stage.id])}</div>${simulation ? `<details class="secondary-panel"><summary>Question and evidence boundaries</summary>${renderExperiment(stage.id)}</details>` : ''}`;
+    const core = coreInstructions(stage);
+    const position = core.includes(state.positions[stage.id]) ? state.positions[stage.id] : core[0];
+    state.positions[stage.id] = position;
+    const reviewing = reviewOpen.has(stage.id);
     const quiz = `<p>${escapeHtml(stage.question)}</p>
       ${stage.options.map((option, n) => `<button class="quiz-option" data-answer="${n}" aria-pressed="${answer === n}">${escapeHtml(option)}</button>`).join('')}
       <p class="quiz-feedback" role="status">${answer === undefined ? 'Choose an answer to reveal the explanation.' : `${answer === stage.answer ? 'Correct.' : 'Not quite.'} ${escapeHtml(stage.explanation)}`}</p>`;
     $('#stage-content').innerHTML = `
       <button class="breadcrumb" data-page="home">&larr; Start here</button>
-      ${path ? `<div class="route-context"><span><strong>${escapeHtml(path.title)}</strong> / Topic ${sequenceIndex + 1} of ${sequence.length}</span><button class="text-button" data-clear-path>Browse without a route</button></div>` : ''}
-      <header class="stage-heading"><span class="eyebrow">${escapeHtml(stage.group)} / Stage ${String(index).padStart(2, '0')}</span>
+      <div class="route-context"><span><strong>${simulation ? 'Browser simulation' : 'Live Azure lab'}</strong> / Exercise ${sequenceIndex + 1} of ${sequence.length}</span><span>Read &rarr; ${simulation ? 'Explore' : 'Act in the named window'} &rarr; Check &rarr; Next exercise</span></div>
+      <header class="stage-heading"><span class="eyebrow">${escapeHtml(stage.group)}</span>
       <h1>${escapeHtml(stage.title)}</h1><p class="lead">${escapeHtml(scenarioGoals[stage.id])}</p>
-      <div class="stage-meta"><span>${simulation ? 'Browser-only / illustrative' : escapeHtml(stage.duration)}</span><span>${simulation ? 'No Azure execution' : `${stage.steps.length} ${stage.steps.length === 1 ? 'instruction' : 'instructions'}`}</span></div></header>
-      ${renderLabModes(state.labMode)}
-      <section class="stage-overview" id="stage-overview" aria-label="Stage overview">
-        <div><h2>What you'll do</h2>${simulation ? '<p>Adjust the illustrative model, inspect persistence and failure boundaries, then check your understanding. No workflow runs or measurements are produced.</p>' : `<p>${escapeHtml(stage.intro)}</p><ul>${stage.steps.map((step, n) => `<li><button class="text-button" data-instruction="${n}">${escapeHtml(step.title)}</button></li>`).join('')}</ul>`}</div>
-        <div><h2>Before you start</h2><p>${simulation ? 'Only this browser. No kit, terminal, subscription or sign-in. Switch to Live Azure lab when you are ready to collect real evidence.' : index === 0 ? 'Windows PowerShell 5.1+, Azure CLI and an approved Azure lab. Choose existing or new setup below; deployment requires explicit cost approval.' : 'Complete Prepare, confirm Your lab environment, then initialize each new PowerShell terminal. Setup reminders are not runtime verification.'}</p>${!simulation && index > 0 ? '<button class="environment-shortcut" data-open-environment>Check my environment &rarr;</button>' : ''}</div>
-      </section>
-      <nav class="page-sections" aria-label="On this page">${simulation ? '<button data-jump="concept-explorer">Explore</button><button data-jump="stage-review">Quick check</button>' : `${stage.id === 'prepare' ? '<button data-jump="setup-start">Setup</button>' : ''}<button data-jump="guided-work">Instructions</button><button data-jump="scenario-tests">Tests</button><button data-jump="concept-explorer">Explore</button>${guided ? '<button data-jump="guided-experiment">Import results</button>' : ''}<button data-jump="stage-review">Verify</button>`}<button data-jump="stage-references">References</button></nav>
-      ${simulation ? `${exploration}<section class="card" id="stage-review"><h2>Check your understanding</h2>${quiz}<p class="fine">Answers are learning progress only, not verified Azure results.${stage.id === 'conclude' ? ' Simulation does not stop charges or delete resources. Switch to Live Azure lab for owner-approved cleanup or handoff.' : ''}</p></section>` : `
-      ${renderSetupChecklist(state.setupChecks)}
+      <div class="stage-meta"><span>${simulation ? 'Browser-only / illustrative' : escapeHtml(stage.duration)}</span><span>${simulation ? 'No Azure execution' : `${core.length} core ${core.length === 1 ? 'instruction' : 'instructions'}`}</span></div></header>
+      ${simulation ? `<div id="concept-explorer">${renderExplorer(stage.id, explorers[stage.id])}</div><section class="card" id="stage-review"><h2>Check your understanding</h2>${quiz}<p class="fine">Answers are learning progress only, not verified Azure results.${stage.id === 'conclude' ? ' Simulation does not stop charges or delete resources. Use the live track for owner-approved cleanup or handoff.' : ''}</p></section>` : `
+      ${reviewing ? '' : `${position === core[0] ? renderExerciseGuidance(stage, state.labMode) : ''}
       ${stage.id === 'prepare' ? renderSetupStart(setupPath) : ''}
-      ${stage.id === 'event' ? exploration : ''}
       ${stage.warning ? `<div class="notice warning">${escapeHtml(stage.warning)}</div>` : ''}
       <section id="guided-work" class="guided-work" aria-labelledby="guide-heading">
-        <div class="section-heading"><h2 id="guide-heading">Instructions</h2><span class="fine" id="instruction-progress">${reviewed}/${stage.steps.length} instructions reviewed</span></div>
-        <div class="reading-controls"><div class="segmented" role="group" aria-label="Instruction reading mode"><button data-reading-mode="guided" aria-pressed="${!walkthrough}">Step by step</button><button data-reading-mode="walkthrough" aria-pressed="${walkthrough}">All steps</button></div></div>
-        ${!['prepare', 'event'].includes(stage.id) ? `<details class="secondary-panel terminal-context"><summary>New terminal? Initialize before running commands</summary><p class="fine">Confirm Your environment, then run this once in your PowerShell terminal. Commands below use this context.</p>${codeBlock(setup(state.settings))}</details>` : ''}
-        <div class="learning-grid"><nav class="instruction-outline" aria-label="Instructions in this stage">${stage.steps.map((step, n) => `<button data-instruction="${n}" ${n === position ? 'aria-current="step"' : ''}><span class="instruction-dot ${state.reviewedSteps.includes(instructionId(stage, n)) ? 'is-reviewed' : ''}">${state.reviewedSteps.includes(instructionId(stage, n)) ? '&#10003;' : n + 1}</span><span>${escapeHtml(step.title)}</span></button>`).join('')}</nav>
-        <div class="instruction-cards">${walkthrough ? stage.steps.map((_, n) => instructionCard(stage, n)).join('') : instructionCard(stage, position)}</div></div>
+        <h2 id="guide-heading" class="sr-only">Current task</h2>
+        ${stage.steps[position].code && !['prepare', 'event'].includes(stage.id) ? `<details class="secondary-panel terminal-context" ${state.settings.subscriptionId === defaults.subscriptionId ? 'open' : ''}><summary>PowerShell prerequisite / once per new terminal</summary><p><strong>First time after Prepare, or new terminal?</strong> <button class="text-button" data-open-environment>Apply your actual environment</button>, then run this initialization block. It sets the kit working folder and variables used below. The launcher does not leave these variables in your terminal.</p><p><strong>Already initialized this same terminal?</strong> Skip this block. Do not rerun setup or deploy.</p>${codeBlock(setup(state.settings))}</details>` : ''}
+        <div class="instruction-cards">${instructionCard(stage, position)}</div>
       </section>
-      ${renderTestPlan(stage.id, { localRunner: testRunner.enabled })}
-      ${stage.id !== 'event' ? `<details class="secondary-panel" id="stage-exploration"><summary>Explore the design / simulation only</summary>${exploration}</details>` : ''}
-      ${guided ? `<details class="secondary-panel"><summary>Check a live test report</summary>${renderGuidedLab(stage.id, '', guidedPredictions[stage.id], guidedReports[stage.id])}</details>` : ''}
-      <details class="stage-review card" id="stage-review" ${reviewOpen.has(stage.id) ? 'open' : ''}>
-        <summary>Verify your results</summary>
+      `}
+      ${reviewing ? `<section class="stage-review card" id="stage-review" tabindex="-1">
+        <h2>Verify your results</h2>
         <p class="fine">The explorer is illustrative. Compare real outputs before marking these checkpoints.</p>
         <div class="columns"><div><h2>What you should see</h2>${codeBlock(stage.expected, 'Expected shape / not a live result', false)}
         <h2 class="review-subheading">Keep the claim honest</h2><p class="boundary"><strong>What this supports</strong>${escapeHtml(stage.proven)}</p><p class="boundary"><strong>What this does not establish</strong>${escapeHtml(stage.notProven)}</p></div><div>
         <h2>Stage checkpoints</h2>
+        <p id="stage-check-status" class="fine" role="status"></p>
         ${stage.checks.map((text, n) => `<label class="check"><input type="checkbox" data-check="${stage.id}:${n}" ${state.checks.includes(`${stage.id}:${n}`) ? 'checked' : ''}><span>${escapeHtml(text)}</span></label>`).join('')}
         <h2 class="review-subheading">Quick check</h2>${quiz}</div></div>
-      </details>
+        <button data-instruction="${core.at(-1)}">Back to last instruction</button>
+      </section>` : ''}
         `}
-      <div class="reference-grid" id="stage-references" tabindex="-1" aria-label="Stage references">
-        <details class="card"><summary>Source files</summary><p class="fine">Read-only files from the canonical kit, not a configured deployment.</p><ul class="sources">${stage.sources.map(item => `<li><a href="${item.href}" target="_blank" rel="noopener">${escapeHtml(item.name)}</a></li>`).join('')}</ul></details>
-        <details class="card"><summary>Troubleshooting</summary>${troubleshooting.map(([title, text]) => `<h3>${escapeHtml(title)}</h3><p>${escapeHtml(text)}</p>`).join('')}</details>
-      </div>
-      ${['hybrid', 'batch-child'].includes(stage.id) ? `<details class="secondary-panel"><summary>Pattern inspiration</summary>${renderPatternVideo()}</details>` : ''}
-      ${stage.diagram ? `<details class="diagram"><summary>Reference: all workflow variants</summary><div class="diagram-scroll" tabindex="0" role="region" aria-label="Scrollable workflow reference diagram"><img loading="lazy" src="diagrams/${stage.diagram}.svg" alt="${escapeHtml(stage.diagramCaption)}"></div><p>${escapeHtml(stage.diagramCaption)}</p></details>` : ''}
-      <nav class="stage-nav" aria-label="Stage navigation"><button data-stage="${sequence[Math.max(0, sequenceIndex - 1)].id}" ${sequenceIndex === 0 ? 'disabled' : ''}>Previous</button>${sequenceIndex < sequence.length - 1 ? `<button class="primary" data-stage="${sequence[sequenceIndex + 1].id}">Next: ${escapeHtml(sequence[sequenceIndex + 1].short)}</button>` : '<button class="primary" data-page="decision">Finish decision worksheet &rarr;</button>'}</nav>`;
+      ${simulation || reviewing ? renderJourneyNavigation(stage, state.labMode) : ''}`;
     renderNavigation();
     testRunner.mount();
-    $('#stage-review').addEventListener('toggle', event => {
-      if (event.target.open) reviewOpen.add(stage.id);
-      else reviewOpen.delete(stage.id);
-    });
-    $('#stage-exploration')?.addEventListener('toggle', event => {
-      if (!event.target.open && playbackStage === stage.id) {
-        stopPlayback();
-        renderVisual(true);
-      }
-    });
   }
 
   function focusInstruction() {
@@ -277,9 +273,14 @@ function start() {
       return;
     }
     const stage = selectedStage(location.hash);
+    if (reviewOpen.has(stage.id)) {
+      $('#stage-review').focus({ preventScroll: true });
+      $('#stage-content').scrollIntoView({ block: 'start' });
+      return;
+    }
     const title = $(`#task-title-${state.positions[stage.id] ?? 0}`);
     title.focus();
-    (state.readingMode === 'walkthrough' ? title.closest('.task-card') : $('#guided-work')).scrollIntoView({ block: 'start' });
+    $('#stage-content').scrollIntoView({ block: 'start' });
   }
 
   function renderVisual(keepSliders = false) {
@@ -352,17 +353,19 @@ function start() {
 
   function goToInstruction(position, mark = false) {
     const stage = selectedStage(location.hash);
+    const core = coreInstructions(stage);
     const current = state.positions[stage.id] ?? 0;
     if (mark) {
       state.reviewedSteps = [...new Set([...state.reviewedSteps, instructionId(stage, current)])];
     }
-    state.positions[stage.id] = Math.max(0, Math.min(stage.steps.length - 1, position));
+    state.positions[stage.id] = core.includes(position) ? position : core[0];
+    if (mark && current === core.at(-1)) reviewOpen.add(stage.id);
+    else reviewOpen.delete(stage.id);
     save();
     renderPage();
-    if (mark && current === stage.steps.length - 1) {
-      $('#stage-review').open = true;
-      $('#stage-review summary').focus();
-      $('#stage-review').scrollIntoView({ block: 'start' });
+    if (mark && current === core.at(-1)) {
+      $('#stage-review').focus({ preventScroll: true });
+      $('#stage-content').scrollIntoView({ block: 'start' });
     } else {
       focusInstruction();
     }
@@ -376,7 +379,8 @@ function start() {
       resumeOnNavigation = false;
       if (button.dataset.startStage) state.activePath = null;
       save();
-      if (button.dataset.startStage && location.hash !== `#${button.dataset.startStage}`) location.hash = button.dataset.startStage;
+      const startStage = button.dataset.startStage || (state.labMode === 'simulation' && location.hash === '#prepare' ? 'event' : null);
+      if (startStage && location.hash !== `#${startStage}`) location.hash = startStage;
       else {
         renderPage();
         $(`[data-lab-mode="${state.labMode}"]`).focus({ preventScroll: true });
@@ -390,11 +394,12 @@ function start() {
     }
     if (button.dataset.setupPath && setupChoices.some(option => option.id === button.dataset.setupPath)) {
       const inTask = Boolean(button.closest('.task-card'));
+      const scrollY = window.scrollY;
       setupPath = button.dataset.setupPath;
       renderPage();
       const container = inTask ? $('.task-card') : $('#setup-start');
-      container.querySelector(`[data-setup-path="${setupPath}"]`).focus({ preventScroll: true });
-      container.scrollIntoView({ block: 'start' });
+      container.querySelector(`[data-setup-path="${setupPath}"]`)?.focus({ preventScroll: true });
+      window.scrollTo({ top: scrollY, behavior: 'instant' });
       return;
     }
     if (button.dataset.guidedPrediction) {
@@ -407,7 +412,12 @@ function start() {
     }
     if (button.hasAttribute('data-guided-to-worksheet')) {
       const report = guidedReports[selectedStage(location.hash).id];
-      const evidence = [state.decisionDraft.evidence, guidedEvidence(report)].filter(Boolean).join('\n\n');
+      const summary = guidedEvidence(report);
+      if (state.decisionDraft.evidence?.includes(summary)) {
+        $('#guided-import-status').textContent = 'This report summary is already in your decision worksheet. No duplicate added.';
+        return;
+      }
+      const evidence = [state.decisionDraft.evidence, summary].filter(Boolean).join('\n\n');
       if (evidence.length > 10000) { toast('Worksheet evidence field would exceed 10,000 characters. Review or export existing notes before adding this summary.'); return; }
       state.decisionDraft.evidence = evidence;
       save();
@@ -480,40 +490,12 @@ function start() {
     }
     if (button.dataset.stage) {
       resumeOnNavigation = false;
-      if (!button.closest('#stages')) $('#stage-search').value = '';
-      if (location.hash === `#${button.dataset.stage}`) { renderNavigation(); return; }
+      if (location.hash === `#${button.dataset.stage}`) return;
+      $('#stage-search').value = '';
       location.hash = button.dataset.stage;
       return;
     }
     if (button.dataset.instruction !== undefined) goToInstruction(Number(button.dataset.instruction));
-    if (button.dataset.readingMode) {
-      state.readingMode = button.dataset.readingMode;
-      save();
-      renderPage();
-      $(`[data-reading-mode="${state.readingMode}"]`).focus();
-      $('#guided-work').scrollIntoView({ block: 'start' });
-    }
-    if (button.dataset.reviewStep !== undefined) {
-      const stage = selectedStage(location.hash);
-      const position = Number(button.dataset.reviewStep);
-      const id = instructionId(stage, position);
-      const reviewed = !state.reviewedSteps.includes(id);
-      state.reviewedSteps = state.reviewedSteps.filter(step => step !== id);
-      if (reviewed) state.reviewedSteps.push(id);
-      state.positions[stage.id] = position;
-      save();
-      button.setAttribute('aria-pressed', String(reviewed));
-      button.className = reviewed ? 'reviewed-button' : 'primary';
-      button.textContent = reviewed ? '\u2713 Reviewed' : 'Mark instruction reviewed';
-      const dot = $(`.instruction-outline [data-instruction="${position}"] .instruction-dot`);
-      dot.classList.toggle('is-reviewed', reviewed);
-      dot.textContent = reviewed ? '\u2713' : String(position + 1);
-      document.querySelectorAll('.instruction-outline [data-instruction]').forEach(item => {
-        if (Number(item.dataset.instruction) === position) item.setAttribute('aria-current', 'step');
-        else item.removeAttribute('aria-current');
-      });
-      $('#instruction-progress').textContent = `${stage.steps.filter((_, n) => state.reviewedSteps.includes(instructionId(stage, n))).length}/${stage.steps.length} instructions reviewed`;
-    }
     if (button.dataset.jump) {
       const target = $(`#${button.dataset.jump}`);
       for (let ancestor = target; ancestor; ancestor = ancestor.parentElement) {
@@ -524,13 +506,19 @@ function start() {
       heading.focus({ preventScroll: true });
       target.scrollIntoView({ block: 'start' });
     }
-    if (button.hasAttribute('data-review-instruction')) goToInstruction((state.positions[selectedStage(location.hash).id] ?? 0) + 1, true);
+    if (button.hasAttribute('data-review-instruction')) {
+      const stage = selectedStage(location.hash);
+      const core = coreInstructions(stage);
+      const current = core.indexOf(state.positions[stage.id]);
+      goToInstruction(core[current + 1] ?? core[current], true);
+    }
     if (button.hasAttribute('data-open-environment')) {
       if (state.labMode === 'simulation') {
         state.labMode = 'live';
         save();
         renderPage();
       }
+      $('#environment').hidden = false;
       $('#environment').open = true;
       $('#settings').elements.namedItem('kitPath').focus();
       $('#environment').scrollIntoView({ block: 'start' });
@@ -673,6 +661,7 @@ function start() {
     state.answers = {};
     state.reviewedSteps = [];
     state.positions = {};
+    reviewOpen.clear();
     save();
     renderPage();
     toast('Learning progress reset. Azure resources unchanged.');
@@ -696,6 +685,7 @@ function start() {
   });
   addEventListener('pagehide', stopPlayback);
   addEventListener('hashchange', () => {
+    $('#environment').open = false;
     renderPage();
     if (resumeOnNavigation && pageKind() === 'stage') focusInstruction();
     else {

@@ -33,6 +33,7 @@
   --cp-wash-start: #e8f7fa;
   --cp-wash-end: #f1e7fa;
 }
+[hidden] { display: none !important; }
 html[data-theme="dark"] {
   color-scheme: dark;
   --cp-bg: #10161f;
@@ -150,6 +151,28 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; padding: 16px; 
 .boundary { font-size: 13px; }
 .boundary strong { display: block; color: var(--cp-accent); }
 .stage-nav { display: flex; justify-content: space-between; gap: 16px; margin-top: 16px; }
+.lab-roadmap { padding-left: 28px; }
+.lab-roadmap li { padding: 4px 0 4px 8px; }
+.lab-roadmap li::marker { color: var(--cp-accent); font-weight: 600; }
+.lab-roadmap button { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; width: 100%; text-align: left; }
+.lab-roadmap button span { color: var(--cp-text-muted); font-size: 12px; }
+.exercise-brief { border-left: 4px solid var(--cp-accent); background: var(--cp-bg-elevated); border-radius: 8px; padding: 24px; margin: 20px 0; }
+.exercise-brief h2 { margin-top: 12px; }
+.execution-label { font-size: 12px; font-weight: 600; color: var(--cp-accent); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.stage-heading h1, .handbook-heading h1 { overflow-wrap: anywhere; }
+.workspace-guide div { margin: 16px 0; }
+.workspace-guide dt { font-weight: 600; }
+.workspace-guide dd { margin: 4px 0; }
+.track-switch, .reference-menu { margin: 12px 0; }
+.reference-menu > button { margin-left: 8px; }
+.optional-exercises .task-card { margin-top: 20px; }
+@media (max-width: 760px) {
+  .stage-nav { flex-direction: column; }
+  .stage-nav button { white-space: normal; text-align: left; }
+  .exercise-brief { padding: 20px; }
+  .task-topline { flex-wrap: wrap; }
+}
 .primary { background: var(--cp-accent); color: var(--cp-accent-fg); border-color: var(--cp-accent); }
 .primary:hover { background: var(--cp-accent-hover); }
 footer { border-top: 1px solid var(--cp-border); padding: 24px 40px; color: var(--cp-text-soft); font-size: 12px; }

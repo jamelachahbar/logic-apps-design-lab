@@ -26,15 +26,17 @@
   <div id="storage-warning" class="notice warning" role="alert" hidden></div>
   <div class="layout">
     <aside class="sidebar">
-      <nav class="manual-nav" aria-label="Manual sections"><button data-page="home">Start here</button><button data-page="mission">Architecture mission</button><button data-page="decision">Decision worksheet</button><button data-page="reference">Quick reference</button></nav>
-      <div class="progress-label"><strong>Lab checkpoints</strong><span id="progress-count"></span></div>
-      <progress id="progress" aria-label="Self-reported lab checkpoints"></progress>
-      <p class="fine">Browser-local progress, not Azure verification.</p>
-      <label class="search-label" for="stage-search">Find a lab topic</label>
+      <nav class="manual-nav" aria-label="Manual sections"><button data-page="home">Lab overview / choose track</button><details class="reference-menu"><summary>Reference / optional</summary><button data-page="mission">Architecture mission</button><button data-page="decision">Decision worksheet</button><button data-page="reference">Quick reference</button></details></nav>
+      <div id="lab-progress">
+        <div class="progress-label"><strong>Lab checkpoints</strong><span id="progress-count"></span></div>
+        <progress id="progress" aria-label="Self-reported lab checkpoints"></progress>
+        <p class="fine">Browser-local progress, not Azure verification.</p>
+      </div>
+      <label class="search-label" for="stage-search">Find an exercise</label>
       <input id="stage-search" type="search" placeholder="e.g. failure, batch, storage" aria-controls="stages" autocomplete="off">
       <p class="fine" id="search-status" role="status" hidden></p>
       <button class="text-button clear-search" id="clear-search" hidden>Clear search</button>
-      <details class="topic-menu" id="topic-menu" open><summary>Browse lab topics</summary><nav id="stages" aria-label="Lab stages"></nav></details>
+      <details class="topic-menu" id="topic-menu" open><summary>Exercises / follow in order</summary><nav id="stages" aria-label="Lab stages"></nav></details>
       <button id="reset" class="quiet">Reset learning progress</button>
     </aside>
     <main>

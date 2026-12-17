@@ -1,4 +1,5 @@
 import { kitArchive, stages, troubleshooting, escapeHtml } from './data.mjs';
+import { labSequence, exerciseGuidance, coreInstructions } from './journey.mjs';
 
 const e = escapeHtml;
 const kitDownload = `<a href="./${kitArchive}" download>Download the complete lab kit (ZIP)</a>`;
@@ -87,10 +88,10 @@ export const setupTasks = [
   ['first-run', 'Review the first functional report', 'Run the guided launcher, inspect its result and keep deployment outputs private.'],
 ];
 
-export function renderLabModes(mode, start = false) {
+export function renderLabModes(mode) {
   return `<div class="lab-modes" role="group" aria-label="Choose your track">
-    <button data-lab-mode="simulation" ${start ? 'data-start-stage="event"' : ''} aria-pressed="${mode === 'simulation'}"><strong>Browser simulation</strong><span>Explore patterns. No Azure, downloads or sign-in.</span></button>
-    <button data-lab-mode="live" ${start ? 'data-start-stage="prepare"' : ''} aria-pressed="${mode === 'live'}"><strong>Live Azure lab</strong><span>Run PowerShell scripts. Approved Azure resources required; charges apply.</span></button>
+    <button data-lab-mode="simulation" aria-pressed="${mode === 'simulation'}"><strong>Browser simulation</strong><span>Explore patterns. No Azure, downloads or sign-in.</span></button>
+    <button data-lab-mode="live" aria-pressed="${mode === 'live'}"><strong>Live Azure lab</strong><span>Run PowerShell scripts. Approved Azure resources required; charges apply.</span></button>
   </div>`;
 }
 
@@ -101,10 +102,13 @@ export function renderSetupChecklist(checks = []) {
     <button data-stage="prepare">Open guided setup &rarr;</button></details>`;
 }
 
-export function renderHome(state) {
-  const last = stages.find(stage => stage.id === state.lastStage);
-  const path = learningPaths.find(path => path.id === state.activePath);
-  const totalInstructions = stages.reduce((total, stage) => total + stage.steps.length, 0);
+export function renderHome(state, { reviewing = false } = {}) {
+  const sequence = labSequence(state.labMode);
+  const last = sequence.find(stage => stage.id === state.lastStage);
+  const core = last ? coreInstructions(last) : [];
+  const savedPosition = last ? state.positions[last.id] : undefined;
+  const instructionNumber = Math.max(0, core.indexOf(savedPosition)) + 1;
+  const live = state.labMode === 'live';
   return `
     <header class="handbook-heading">
       <span class="eyebrow">Azure Logic Apps Standard / Design lab</span>
@@ -112,62 +116,22 @@ export function renderHome(state) {
       <p class="lead">Follow synthetic security telemetry through stateful, stateless and hybrid designs. Learn what persists, then measure backing-storage transactions per verified event.</p>
       <div class="stage-meta"><span>Guided, self-paced</span><span>Simulation or live tests</span><span>No fixed savings claim</span></div>
     </header>
-    <section aria-labelledby="track-title"><h2 id="track-title">Choose your track</h2>${renderLabModes(state.labMode, true)}</section>
-    <div class="start-grid">
-      <section class="card getting-started" aria-labelledby="first-visit-title">
-        <h2 id="first-visit-title">What you'll do</h2>
-        <ul><li>Follow one event and its durable storage boundary.</li><li>Compare workflow type, batching and loop design.</li><li>Separate predictions from verified delivery and measured storage overhead.</li></ul>
-        <button data-page="mission">Why this scenario? &rarr;</button>
-      </section>
-      <section class="card getting-started" aria-labelledby="before-start-title">
-        <h2 id="before-start-title">Before you start</h2>
-        <p><strong>Simulation:</strong> only this browser. No download, subscription, sign-in or terminal.</p>
-        <p><strong>Live tests:</strong> Windows PowerShell 5.1+, Azure CLI, an approved subscription and permission to use or deploy a billable lab.</p>
-        <p class="fine">Use synthetic data only. Azure deployment time varies; controlled measurement needs a separate 60+ minute idle baseline.</p>
-      </section>
-    </div>
+    <section aria-labelledby="track-title"><h2 id="track-title">1. Choose your track</h2>${renderLabModes(state.labMode)}</section>
     <section class="card quick-start" aria-labelledby="quick-start-title">
-      <h2 id="quick-start-title">One event, one first result</h2>
-      <ol class="quick-start-steps"><li><strong>Explore</strong><p>Open the browser simulation, change severity and step through one event.</p></li><li><strong>Compare</strong><p>Switch stateful, stateless and hybrid. Inspect where progress persists and how a child failure returns.</p></li><li><strong>Explain</strong><p>Answer the quick check. A simulated outcome is not Azure verification or a storage measurement.</p></li></ol>
-      <button class="primary" data-lab-mode="simulation" data-start-stage="event">Explore one event &rarr;</button>
+      <h2 id="quick-start-title">2. ${live ? 'Prepare once, then follow the live exercises' : 'Explore in your browser'}</h2>
+      <p>${live ? 'Use Windows PowerShell 5.1+ and Azure CLI with an approved Azure lab. Charges apply, including while idle. Keep this website open for instructions; run scripts yourself in PowerShell.' : 'No download, subscription, sign-in or terminal. Explore each model and answer its quick check. A simulated outcome is not Azure verification or a storage measurement.'}</p>
+      ${live ? `<p>${kitDownload}, then use <strong>Extract All</strong>. Prepare explains exactly when to run <code>.\\start-lab.ps1</code> from <code>kit\\scripts</code>. Already deployed? Choose the existing-lab path; do not deploy again.</p>` : ''}
+      <button class="primary" data-stage="${sequence[0].id}">${live ? 'Start: Prepare' : 'Start: The event'} &rarr;</button>
+      ${last ? `<button data-resume>Resume: ${e(last.short)} &rarr;</button><p class="fine">Saved in this browser: ${e(last.short)}${live ? reviewing ? ' / Results and checkpoints' : ` / Instruction ${instructionNumber} of ${core.length}` : ''}. Resume does not run anything.</p>` : ''}
     </section>
-    ${state.labMode === 'live' ? `${renderSetupChecklist(state.setupChecks)}<details class="secondary-panel"><summary>Live quick start: setup, first test, compare</summary><ol class="journey-steps"><li>${kitDownload}, then choose <strong>Extract All</strong>. Open PowerShell in <code>kit\\scripts</code> and run <code>.\\start-lab.ps1</code>.</li><li>Choose an existing lab or explicitly approve a new billable one. Review the first result and import its report in <button class="text-button" data-stage="stateful">Stateful baseline</button>.</li><li>Compare <button class="text-button" data-stage="producer">producer variants</button>, collect <button class="text-button" data-stage="measure">controlled evidence</button>, then <button class="text-button" data-stage="conclude">clean up or hand off</button>.</li></ol><p class="fine">Keep this manual hosted. Only scripts run locally; no local web server, Node.js or Python is needed. Configure Your lab environment and initialize each new terminal for later manual commands.</p></details>` : ''}
-    ${last ? `
-      <section class="card resume-card" aria-labelledby="resume-title">
-        <span class="eyebrow">Your place, in this browser</span><h2 id="resume-title">${last ? e(last.short) : 'Ready when you are'}</h2>
-        <p>${last ? `Instruction ${(state.positions[last.id] ?? 0) + 1} of ${last.steps.length}${path ? ` / ${e(path.title)} route` : ''}.` : 'Your place is saved here as you go.'}</p>
-        ${last ? '<button class="primary" data-resume>Resume where I stopped &rarr;</button>' : ''}
-        <p class="progress-summary">${state.reviewedSteps.length}/${totalInstructions} instructions reviewed &middot; ${state.checks.length}/${stages.reduce((total, stage) => total + stage.checks.length, 0)} outcome checkpoints marked</p>
-        <p class="fine">Instruction checkmarks are self-reported. Imported guided reports show consistency-checked output; they do not set checkpoints or authenticate independently against Azure.</p>
-      </section>
-    ` : ''}
+    <section aria-labelledby="roadmap-title" class="handbook-section"><h2 id="roadmap-title">3. Follow this order</h2>
+      <p>One path, no role-based detours. Each exercise tells you where to work, what to run, when to skip a repeat, and what success looks like. Use <strong>Continue</strong> through its instructions, then <strong>Next exercise</strong> after reviewing results. Use the sidebar whenever you need another exercise; your place is kept and navigation never runs a script or marks a checkpoint.</p>
+      <ol class="lab-roadmap">${sequence.map(stage => `<li><button data-stage="${stage.id}" ${last?.id === stage.id ? 'aria-current="step"' : ''}><strong>${e(stage.short)}</strong><span>${live ? e(exerciseGuidance[stage.id].when) : 'Browser only / no scripts'}</span></button></li>`).join('')}</ol>
+      ${live ? '<p class="notice">Plan your time: producer comparisons take about 42+ minutes; Controlled measurement needs a separate 60+ minute idle baseline plus workload windows. Optional real-query, pricing, retention and sizing work is outside the core path.</p>' : ''}
+    </section>
+    <section class="card"><h2>Which window do I use?</h2><dl class="workspace-guide"><div><dt>Browser</dt><dd>Read, explore, copy commands and record notes. Nothing runs in Azure automatically.</dd></div>${live ? '<div><dt>PowerShell</dt><dd>Run only the command in your current instruction. Prepare starts in kit\\scripts; later commands run from kit. Initialize once per new terminal.</dd></div><div><dt>Azure portal</dt><dd>Inspect runtime health, deployed workflows and matching run history when instructed. Do not redeploy between exercises.</dd></div>' : ''}</dl></section>
     <p class="fine">Progress, setup reminders, environment names and worksheet notes stay in this browser's unencrypted localStorage. No account, upload or cross-device sync. Export notes you need to keep; never enter secrets or customer data. Imported reports stay in tab memory until reload unless you explicitly add their summary to the worksheet.</p>
-    <details class="secondary-panel">
-      <summary>Choose a role-based route</summary>
-    <section aria-labelledby="paths-title" class="handbook-section">
-      <h2 id="paths-title">Choose your focus</h2>
-      <p class="section-intro">Optional routes start with setup. Previous / Next follows your route; developer and operations routes cover focused subsets.</p>
-      <div class="path-grid">${learningPaths.map(path => `<section class="card path-card" aria-labelledby="path-${path.id}">
-        <span class="audience-label">${e(path.audience)}</span><h3 id="path-${path.id}">${e(path.title)}</h3><p>${e(path.description)}</p>
-        <button class="primary" data-path="${path.id}">Follow this route &rarr;</button>
-        <details class="path-details"><summary>${path.stages.length} topics in this route</summary><ol>${path.stages.map(id => `<li>${topicButton(id)}</li>`).join('')}</ol></details>
-        ${path.stages.includes('measure') ? '<p class="fine">Live measurement includes a 60+ minute idle baseline, plus separate experiment windows.</p>' : ''}
-        <details class="path-details"><summary>Learning outcome</summary><p>${e(path.outcome)}</p></details>
-      </section>`).join('')}</div>
-    </section></details>
-    <details class="secondary-panel">
-      <summary>Find a specific answer</summary>
-    <section aria-labelledby="questions-title" class="handbook-section">
-      <h2 id="questions-title">Jump to a topic</h2>
-      <div class="question-grid">
-        <button data-page="reference"><strong>Choose a workflow pattern</strong><span>Compare all 13 workflows and their boundaries.</span></button>
-        <button data-stage="hybrid"><strong>Understand a child failure</strong><span>Inspect invocation, explicit HTTP 502, and pure replay.</span></button>
-        <button data-stage="batch"><strong>Compare ForEach and Select</strong><span>Keep event count and batch size equal.</span></button>
-        <button data-stage="eventhubs"><strong>Explain unexpected run counts</strong><span>Check Split On, receiver grouping, and backlog.</span></button>
-        <button data-stage="measure"><strong>Collect cost-related evidence</strong><span>Plan a 60+ minute idle baseline before experiments.</span></button>
-        <button data-stage="conclude"><strong>Record a decision or clean up</strong><span>Preserve evidence and confirm resource ownership.</span></button>
-      </div>
-    </section></details>
+    <details class="secondary-panel"><summary>Background and reference / optional</summary><p>These pages are not additional setup steps. Return to your saved exercise after consulting them.</p><div class="home-actions"><button data-page="mission">Why this scenario?</button><button data-page="reference">Workflow reference</button><button data-page="decision">Decision worksheet</button></div></details>
     <details class="secondary-panel"><summary>Pattern inspiration</summary>${renderPatternVideo()}</details>
     <p class="fine">Synthetic lab, not a production runbook. No Sentinel delivery, automatic Azure execution or guaranteed savings. Follow your organization's approval and evidence-handling requirements.</p>`;
 }
@@ -182,19 +146,18 @@ export function renderSetupChoices(choice) {
 }
 
 export function renderSetupStart(choice) {
-  return `  <section class="card setup-start" id="setup-start" aria-labelledby="setup-start-title"><span class="eyebrow">Start here / choose one option</span><h2 id="setup-start-title">You do not need Azure to begin learning.</h2><p>Want to understand the diagrams first? Skip all setup for now.</p><button data-lab-mode="simulation" data-start-stage="event">Try one event in the browser / no setup &rarr;</button>
-    <h3>Ready to run real tests? Choose your situation.</h3>${renderSetupChoices(choice)}
+  return `  <section class="card setup-start" id="setup-start" aria-labelledby="setup-start-title"><span class="eyebrow">One-time live setup</span><h2 id="setup-start-title">Choose your existing or new lab</h2><p>This choice reveals the matching instructions. It does not navigate away or run anything. Choose the same option when the launcher asks in PowerShell.</p>${renderSetupChoices(choice)}
     <p class="setup-choice-status" role="status">${choice === 'existing' ? 'Existing lab selected. The launcher will validate the owner-provided outputs and will not deploy resources.' : choice === 'new' ? 'New lab selected. The launcher will show target and cost warning, then require you to type DEPLOY.' : 'Neither option creates anything. Choose one; the launcher will ask for any values it needs.'}</p>
     <p>${kitDownload}, then choose <strong>Extract All</strong>. Open the extracted <code>kit\\scripts</code> folder, type <code>powershell</code> in File Explorer's address bar, and press Enter. Do not run a script from inside the ZIP.</p>
     ${choice ? `<details class="setup-field-guide"><summary>What information will I need?</summary><dl><div><dt>Lab files</dt><dd>Extract the complete kit. Open PowerShell in <code>kit\\scripts</code>; the launcher locates the kit automatically.</dd></div><div><dt>Subscription</dt><dd>Select the approved subscription from the list shown by Azure CLI. For a shared lab, ask the owner which subscription and resource group to use.</dd></div><div><dt>Resource group and region</dt><dd>${choice === 'existing' ? 'The launcher reads these from the owner-provided deployment outputs.' : 'Enter an approved, dedicated resource group and allowed region when prompted.'}</dd></div></dl>
     <p>${choice === 'existing' ? '<strong>Ask the owner for lab-outputs.json.</strong> Keep it private. The launcher will ask for its location if it is not already in your kit folder.' : '<strong>The launcher creates lab-outputs.json.</strong> Never create, edit, or share this file.'}</p>
     <p>Live setup needs Windows PowerShell 5.1+ and <a href="https://learn.microsoft.com/cli/azure/install-azure-cli-windows" target="_blank" rel="noopener">Azure CLI</a>. The launcher explains missing prerequisites and stops until fixed.</p>
-    </details><button class="primary" data-instruction="0">Continue to the guided launcher &rarr;</button>` : ''}
+    </details>` : ''}
     <p class="fine">Browser = learn and copy commands. PowerShell = run commands yourself. Azure portal = inspect the real deployed workflows. The website never connects to your Azure subscription.</p></section>`;
 }
 
 export function renderSetupTask(choice, stage, codeBlock) {
-  const chooser = renderSetupChoices(choice);
+  const chooser = '';
   if (!setupChoices.some(option => option.id === choice)) return `${chooser}<p class="notice">Choose one option above. No deployment or file-check command is shown until you choose. If you have no Azure access, <button data-lab-mode="simulation" data-start-stage="event">start with the browser simulation</button>.</p>`;
   const command = codeBlock('.\\start-lab.ps1', 'PowerShell / guided setup');
   if (choice === 'existing') return `${chooser}<h3>Use the shared lab / no deployment</h3><ol class="action-list"><li>Ask the owner for the private <code>lab-outputs.json</code> matching your approved subscription.</li><li>If it is not already in the kit folder, the launcher asks for its full path and copies it into the kit. Do not paste or edit its contents.</li><li>Open PowerShell in <code>kit\\scripts</code> and run the guided launcher below. It checks context, then shows the target. Type <code>RUN</code> only after confirming that is the correct shared lab.</li></ol>${command}<p><strong>Expected:</strong> local checks pass, selected subscription and Logic App are shown, and the runner reports four verified events. A failed test includes a TestId and UTC window; inspect before retrying.</p><p class="fine">The launcher does not deploy or delete resources. It saves the generated guided report under <code>kit\\evidence</code>. Import it in Stateful baseline.</p>`;

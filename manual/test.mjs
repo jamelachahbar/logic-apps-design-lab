@@ -4,10 +4,10 @@ import { access, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { defaults, kitArchive, stages, instructions, quotePowerShell, workingDirectory, setup, validateSettings } from './data.mjs';
-import { parseState, escapeHtml, selectedStage } from './app.mjs';
+import { parseState, escapeHtml, selectedStage, renderStageNavigation } from './app.mjs';
 import { batchModel, measurementModel, transformDemoEvent, createExplorer, renderExplorer, updateExplorer, traceAction, simulationModel } from './visuals.mjs';
 import { learningPaths, workflows, searchStages, renderHome, renderReference, renderSetupStart, renderSetupTask, setupTasks, renderSetupChecklist } from './guide.mjs';
-import { architecturePaths, decisionFields, scenarioGoals, parseDecisionDraft, decisionMarkdown, renderMission, renderArchitecturePath, renderExperiment, renderDecision } from './journey.mjs';
+import { architecturePaths, decisionFields, scenarioGoals, parseDecisionDraft, decisionMarkdown, renderMission, renderArchitecturePath, renderExperiment, renderDecision, labSequence, exerciseGuidance, coreInstructions, renderExerciseGuidance, renderJourneyNavigation } from './journey.mjs';
 import { guidedScenarios, maximumReportBytes, parseGuidedReport, guidedPrediction, guidedEvidence, renderGuidedLab, renderGuidedResult } from './guided.mjs';
 
 function guidedFixture(stageId = 'hybrid', failed = false) {
@@ -23,26 +23,25 @@ function guidedFixture(stageId = 'hybrid', failed = false) {
   };
 }
 
-test('beginner entry starts with a browser-only event and explains live setup separately', () => {
+test('home separates track selection from starting and matches the selected track', () => {
   const home = renderHome(parseState('{}'));
-  assert.match(home, /data-lab-mode="simulation" data-start-stage="event"/);
-  assert.match(home, /data-lab-mode="live" data-start-stage="prepare"/);
-  assert.match(home, /What you'll do/);
-  assert.match(home, /Before you start/);
-  assert.match(home, /A simulated outcome is not Azure verification/);
+  assert.match(home, /data-lab-mode="live" aria-pressed="true"/);
+  assert.match(home, /class="primary" data-stage="prepare">Start: Prepare/);
+  assert.doesNotMatch(home, /data-start-stage=|data-path=/);
   assert.ok(home.includes('kit\\scripts') && home.includes('.\\start-lab.ps1'));
-  assert.match(home, /Self-reported reminders/);
-  assert.match(home, /No download, subscription, sign-in or terminal/);
+  assert.match(home, /Initialize once per new terminal/);
   assert.doesNotMatch(home, /class="primary" data-page="mission"/);
   const unset = renderSetupStart(null);
   for (const page of [home, unset]) assert.ok(page.includes(`href="./${kitArchive}" download`));
-  assert.match(unset, /no setup/);
+  assert.match(unset, /does not navigate away or run anything/);
   assert.doesNotMatch(unset, /Before instruction 1: collect/);
   assert.match(renderSetupStart('existing'), /Ask the owner for lab-outputs\.json/);
   assert.match(renderSetupStart('new'), /launcher creates lab-outputs\.json/);
   const simulation = renderHome(parseState('{"labMode":"simulation"}'));
   assert.doesNotMatch(simulation, /start-lab\.ps1|data-setup-check=/);
-  assert.match(simulation, /data-lab-mode="live" data-start-stage="prepare"/);
+  assert.match(simulation, /class="primary" data-stage="event">Start: The event/);
+  assert.match(simulation, /No download, subscription, sign-in or terminal/);
+  assert.match(simulation, /A simulated outcome is not Azure verification/);
 });
 
 test('track and setup reminders survive reload without promoting learning to live evidence', () => {
@@ -85,14 +84,132 @@ test('guided launcher is included in manual source files and describes safe firs
   assert.ok(launcher.indexOf('& $testScript') < launcher.indexOf("Get-Command az"));
 });
 
-test('home keeps optional routes and topic shortcuts collapsed without hiding their controls', () => {
+test('home keeps reference material outside the single exercise path', () => {
   const home = renderHome(parseState('{}'));
-  for (const summary of ['Choose a role-based route', 'Find a specific answer', 'Pattern inspiration']) {
+  for (const summary of ['Background and reference / optional', 'Pattern inspiration']) {
     assert.ok(home.includes(`<details class="secondary-panel"><summary>${summary}</summary>`) ||
       home.includes(`<details class="secondary-panel">\n      <summary>${summary}</summary>`));
   }
-  for (const path of learningPaths) assert.ok(home.includes(`data-path="${path.id}"`));
-  assert.match(home, /data-start-stage="event">Explore one event/);
+  assert.doesNotMatch(home, /data-path=/);
+  const roadmap = home.match(/<ol class="lab-roadmap">([\s\S]*?)<\/ol>/)[1];
+  assert.deepEqual([...roadmap.matchAll(/data-stage="([^"]+)"/g)].map(match => match[1]), labSequence('live').map(stage => stage.id));
+});
+
+test('exercise navigation covers all topics once and keeps simulation out of setup', () => {
+  const live = labSequence('live');
+  assert.deepEqual(new Set(live.map(stage => stage.id)), new Set(stages.map(stage => stage.id)));
+  assert.ok(live.findIndex(stage => stage.id === 'producer') < live.findIndex(stage => stage.id === 'eventhubs'));
+  for (const mode of ['live', 'simulation']) {
+    const sequence = labSequence(mode);
+    assert.equal(new Set(sequence).size, sequence.length);
+    for (const [index, stage] of sequence.entries()) {
+      const nav = renderJourneyNavigation(stage, mode);
+      if (index > 0) assert.ok(nav.includes(`data-stage="${sequence[index - 1].id}"`));
+      if (index < sequence.length - 1) assert.ok(nav.includes(`data-stage="${sequence[index + 1].id}"`));
+      else assert.match(nav, /Return to lab overview/);
+    }
+  }
+  assert.equal(labSequence('simulation')[0].id, 'event');
+  assert.ok(!labSequence('simulation').some(stage => stage.id === 'prepare'));
+});
+
+test('sidebar exercise shortcuts stay actionable from every exercise and reference page', () => {
+  for (const mode of ['live', 'simulation']) {
+    const sequence = labSequence(mode);
+    for (const currentId of [undefined, 'reference', ...sequence.map(stage => stage.id)]) {
+      const { html, count, total } = renderStageNavigation(mode, currentId, ['stateful:0']);
+      assert.deepEqual([...html.matchAll(/<button class="stage-link" data-stage="([^"]+)"/g)].map(match => match[1]), sequence.map(stage => stage.id));
+      assert.equal(count, sequence.length);
+      assert.equal(total, sequence.length);
+      assert.doesNotMatch(html, /\bdisabled\b|<div class="stage-link"/);
+      assert.equal([...html.matchAll(/aria-current="step"/g)].length, sequence.some(stage => stage.id === currentId) ? 1 : 0);
+      if (mode === 'live') assert.match(html, /Stateful baseline<\/span><span class="stage-count">1\/2/);
+      else assert.doesNotMatch(html, /stage-count/);
+    }
+    const filtered = renderStageNavigation(mode, 'prepare', [], 'Event Hubs');
+    assert.ok(filtered.count > 0 && filtered.count < filtered.total);
+    assert.match(filtered.html, /<button class="stage-link" data-stage="eventhubs"/);
+    assert.doesNotMatch(renderStageNavigation(mode, 'prepare', [], 'no matching exercise').html, /data-stage=/);
+  }
+});
+
+test('resume describes visible core instructions and retained results rather than optional-step indices', () => {
+  for (const stageId of ['producer', 'measure']) {
+    const stage = stages.find(stage => stage.id === stageId);
+    const core = coreInstructions(stage);
+    for (const [ordinal, index] of core.entries()) {
+      const state = parseState(JSON.stringify({ lastStage: stageId, positions: { [stageId]: index } }));
+      assert.match(renderHome(state), new RegExp(`Instruction ${ordinal + 1} of ${core.length}`));
+      const results = renderHome(state, { reviewing: true });
+      assert.match(results, /Results and checkpoints/);
+      assert.doesNotMatch(results, /\/ Instruction \d+ of/);
+    }
+    const optional = exerciseGuidance[stageId].optional[0];
+    assert.match(renderHome(parseState(JSON.stringify({ lastStage: stageId, positions: { [stageId]: optional } }))), new RegExp(`Instruction 1 of ${core.length}`));
+  }
+});
+
+test('required instructions exclude costly extensions but preserve original progress indices', () => {
+  for (const stage of stages) {
+    const core = coreInstructions(stage);
+    const optional = exerciseGuidance[stage.id].optional ?? [];
+    assert.ok(core.length > 0);
+    assert.equal(new Set([...core, ...optional]).size, stage.steps.length);
+    assert.equal(core.length + optional.length, stage.steps.length);
+    assert.ok(optional.every(index => index >= 0 && index < stage.steps.length && !core.includes(index)));
+  }
+  const producer = stages.find(stage => stage.id === 'producer');
+  const producerCore = coreInstructions(producer).map(index => producer.steps[index].code ?? '').join('\n');
+  assert.doesNotMatch(producerCore, /deploy-real-query|seed-query-data|measure\.ps1/);
+  assert.match(producerCore, /ProducerForeach[\s\S]*ProducerBatch[\s\S]*ProducerHybrid/);
+  const measure = stages.find(stage => stage.id === 'measure');
+  const measurementCore = coreInstructions(measure).map(index => measure.steps[index].code ?? '').join('\n');
+  assert.match(measurementCore, /measure\.ps1[\s\S]*export-evidence-pack\.ps1/);
+  assert.doesNotMatch(measurementCore, /deploy\.ps1|get-storage-rates|estimate-cost/);
+  const state = parseState('{"positions":{"producer":3,"measure":8},"reviewedSteps":["producer:3","measure:8"]}');
+  assert.equal(state.positions.producer, 3);
+  assert.deepEqual(state.reviewedSteps, ['producer:3', 'measure:8']);
+});
+
+test('producer walkthrough explains sends and chunk children rather than the unrelated mapping model', () => {
+  const view = renderExplorer('producer', createExplorer('producer'));
+  assert.match(view, /Event Hubs producer-out/);
+  assert.match(view, /3 parents \+ 6 children/);
+  assert.match(view, /150 Send event in memory/);
+  assert.match(view, /6 Send Multiple Events/);
+  assert.doesNotMatch(view, /data-explorer-choice="pattern"|Inner Compose executions/);
+  assert.match(view, /not observed Azure results/);
+});
+
+test('every exercise specifies execution timing, skip guidance, success and failure handling', () => {
+  for (const stage of stages) {
+    const live = renderExerciseGuidance(stage, 'live');
+    for (const field of ['where', 'when', 'run', 'skip', 'ready', 'stop']) assert.ok(exerciseGuidance[stage.id][field], `${stage.id}: ${field}`);
+    for (const label of ['Your task', 'Do not repeat / not needed', 'Ready to continue when', 'If something fails']) assert.ok(live.includes(label));
+    const simulation = renderExerciseGuidance(stage, 'simulation');
+    assert.match(simulation, /Browser only &middot; no scripts/);
+    assert.doesNotMatch(simulation, /start-lab\.ps1|run-tests\.ps1|deploy\.ps1/);
+  }
+  assert.match(renderExerciseGuidance(stages.find(stage => stage.id === 'stateful'), 'live'), /Reuse its successful guided report/);
+  assert.match(renderExerciseGuidance(stages[0], 'live'), /KeyBasedAuthenticationNotPermitted/);
+});
+
+test('focused guided reports and worksheet keep required work inline without navigation detours', () => {
+  for (const stageId of Object.keys(guidedScenarios)) {
+    const report = guidedFixture(stageId);
+    const html = renderGuidedLab(stageId, '', undefined, report, { focused: true });
+    assert.match(html, /id="guided-report-file"/);
+    assert.match(html, /Imported report declares PASS/);
+    assert.doesNotMatch(html, /data-page=|data-stage=|data-jump=|data-show-explorer/);
+  }
+  const worksheet = renderDecision({ evidence: 'Synthetic comparison' }, { focused: true });
+  assert.match(worksheet, /data-decision-field="evidence"/);
+  assert.match(worksheet, /Synthetic comparison/);
+  assert.match(worksheet, /data-download-decision/);
+  assert.doesNotMatch(worksheet, /data-page=|data-stage=|data-jump=/);
+  for (const choice of [null, 'existing', 'new']) {
+    assert.doesNotMatch(renderSetupStart(choice), /data-jump=|data-instruction=|data-stage=/);
+  }
 });
 
 test('lean lab keeps security-data decisions central without defaulting to hybrid', () => {

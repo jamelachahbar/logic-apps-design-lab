@@ -133,6 +133,18 @@ For live Azure exercises only:
 3. Keep the website open for instructions; optionally import the generated
    per-event guided report. File selection reads it locally, not an upload.
 
+Follow the numbered exercise path using **Back / Continue**, then **Next exercise**.
+Each exercise labels Browser, PowerShell or Azure portal, explains exactly when to
+run a command (or none), and gives expected results and failure guidance.
+Prepare runs setup and the first stateful test once; reuse that successful report
+in Stateful baseline instead of repeating it. Initialize the kit-root terminal
+context once per new PowerShell terminal for later commands.
+Real-query setup, pricing, retention and plan sizing are optional extensions, not
+required detours; they live on the separate Quick reference page. Exercises show only
+the current instruction, with required models and report import inline. Results appear
+after the last Continue. No section-jump links or unrelated reference panels interrupt
+the path.
+
 | Data | Location |
 |---|---|
 | Learning progress, selected track, setup reminders, environment names and worksheet notes | This browser's localStorage |

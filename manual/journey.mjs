@@ -1,4 +1,121 @@
-import { escapeHtml as e } from './data.mjs';
+import { escapeHtml as e, stages } from './data.mjs';
+
+const exerciseOrder = ['prepare', 'event', 'stateful', 'stateless', 'hybrid', 'batch', 'batch-child', 'producer', 'eventhubs', 'measure', 'conclude'];
+
+export function labSequence(mode) {
+  return exerciseOrder.filter(id => mode !== 'simulation' || id !== 'prepare')
+    .map(id => stages.find(stage => stage.id === id));
+}
+
+export const exerciseGuidance = {
+  prepare: {
+    where: 'File Explorer + PowerShell', when: 'Once per lab setup',
+    run: 'Download and extract the kit, then run .\\start-lab.ps1 from kit\\scripts. Choose existing or new lab in PowerShell; the website does not make that choice for the launcher.',
+    skip: 'Already completed setup and kept its successful four-event report? Do not deploy again. Continue to The event.',
+    ready: 'Local checks pass, the correct Azure lab is selected, runtime is healthy, and VerifiedEvents=4 with Failures=0.',
+    stop: 'Runtime version Error, access denied, or KeyBasedAuthenticationNotPermitted? Stop live tests. Ask the owner to check runtime storage authentication and organizational policy. Resource status Running is not proof of a healthy workflow host.',
+  },
+  event: {
+    where: 'Browser only', when: 'No script in this exercise',
+    run: 'Trace the example below. Predict severity and routing; inspect the validator only if you want implementation detail.',
+    skip: 'No terminal initialization, deployment, or Azure test needed here, even on the live track.',
+    ready: 'You can explain HIGH versus INFO routing and which identity fields remain unchanged.',
+    stop: 'This model returns a routing label. It does not send anything to Sentinel or verify Azure.',
+  },
+  stateful: {
+    where: 'PowerShell, then Azure portal', when: 'One four-event test',
+    run: 'Inspect the definition, run four events, then match their TestId and UTC window in durable run history.',
+    skip: 'Prepare already ran this exact stateful check. Reuse its successful guided report and UTC window instead of sending another four events.',
+    ready: 'VerifiedEvents=4, Calls=4, Failures=0; matching Normalize and Enrich actions are visible in run history.',
+    stop: 'If runtime is unhealthy or the report has failures, stop here. Do not compare designs until baseline works.',
+  },
+  stateless: {
+    where: 'PowerShell, then response / telemetry', when: 'One four-event test',
+    run: 'Run the stateless command once and compare transformed fields with the stateful baseline.',
+    skip: 'Do not redeploy, rerun setup, or enable stateless debugging merely to look for durable history.',
+    ready: 'VerifiedEvents=4, Calls=4, Failures=0; transformed fields match baseline.',
+    stop: 'No durable internal history is expected with debugging off. Use the verified response, not an empty history, to judge success.',
+  },
+  hybrid: {
+    where: 'PowerShell + Azure portal', when: 'Hybrid test, then broader smoke check',
+    run: 'Run the four-event hybrid command. Inspect the parent, then run the failure/replay verifier once.',
+    skip: 'No new deployment. The verifier intentionally runs other HTTP and producer scenarios too; keep it outside measurement windows.',
+    ready: 'Four hybrid events verified; full verifier passes HTTP 502 failure propagation and pure-transformation replay.',
+    stop: 'Inspect a failure before retrying. Producer smoke tests send to Event Hubs; replay is not exactly-once proof.',
+  },
+  batch: {
+    where: 'PowerShell + source / run history', when: 'Two commands, sequentially',
+    run: 'Run BatchForeach, then BatchSelect with seven events and batch size three.',
+    skip: 'Keep event count and batch size identical. Do not deploy or change concurrency.',
+    ready: 'Each variant: VerifiedEvents=7, Calls=3, Failures=0, including the final one-event batch.',
+    stop: 'Different response shapes are intentional. Compare event fields, not entire response envelopes or assumed storage transaction counts.',
+  },
+  'batch-child': {
+    where: 'PowerShell + browser model', when: 'Two commands, sequentially',
+    run: 'Run BatchSelectStateless, then BatchHybrid at the same seven-event / three-per-call settings.',
+    skip: 'Reuse the deployed child and parent. No setup or deployment script needed.',
+    ready: 'Each route: VerifiedEvents=7, Calls=3, Failures=0. Explain three parents plus three children for hybrid.',
+    stop: 'HTTP call count is not total workflow run count. Interrupted child work does not gain durable checkpoints.',
+  },
+  producer: {
+    where: 'PowerShell + Azure portal', when: 'Three producer runs; about 42+ minutes total',
+    run: 'Use synthetic rows already included in the base kit. Run per-row, chunked, then hybrid variants once each. Keep the seven-minute pauses; each variant takes at least fourteen minutes.',
+    skip: 'Real-query deployment and seeding are optional extensions, not prerequisites. Do not run measure.ps1 until Controlled measurement explains matching idle and workload windows.',
+    ready: 'Each variant: VerifiedEvents=150, Calls=3, Failures=0. SendActions: 150 / 6 / 150; hybrid has six persisted child calls.',
+    stop: 'These commands send messages. Do not blindly retry failed or partial sends; inspect failedChunks and correlation first. Workflow summaries are not independent delivery proof.',
+    optional: [0, 1, 6],
+  },
+  eventhubs: {
+    where: 'Owner-approved PowerShell + Azure portal', when: 'Enable, stabilize, send, verify, disable',
+    run: 'Follow every receiver instruction in order. Send each fresh burst once and preserve $sent in the same terminal.',
+    skip: 'Only one receiver at a time. If verification is incomplete, rerun the verification line with the same TestId, not the sender.',
+    ready: 'Both twenty-event bursts verified; actual batch sizes recorded; both consumers disabled again.',
+    stop: 'Settings changes restart the app. Wait for healthy runtime and backlog drain. Disable consumers even if verification fails.',
+  },
+  measure: {
+    where: 'PowerShell + your UTC experiment record', when: 'After functional tests; 60+ minute idle baseline first',
+    run: 'Freeze configuration, capture idle baseline, run one isolated workload, collect completed windows, interpret and export evidence.',
+    skip: 'No deployment during capture. Pricing, retention and plan-sizing experiments are optional extensions; not part of the first measurement.',
+    ready: 'Matched baseline and experiment windows, verified event counts, raw/adjusted metrics, and a reviewed local evidence pack.',
+    stop: 'Missing metrics are not zero. Stop and wait for ingestion; retain negative adjusted counts as noise. New configuration requires a new matching baseline.',
+    optional: [5, 6, 7],
+  },
+  conclude: {
+    where: 'Browser worksheet, then owner-approved PowerShell / Azure portal', when: 'Finish once; deletion only if authorized',
+    run: 'Record recommendation and limitations. Agree final resource state with the owner, then follow the matching cleanup instructions.',
+    skip: 'Shared lab participants do not delete resources. Deletion is optional; the preview uses -WhatIf and changes nothing.',
+    ready: 'Evidence saved and final state confirmed: deliberately retained with an owner, or deletion completion verified.',
+    stop: 'Stopping the website or Logic App does not remove all charges. Deletion permanently removes every resource in the target group.',
+  },
+};
+
+export function coreInstructions(stage) {
+  return stage.steps.map((_, index) => index).filter(index => !exerciseGuidance[stage.id].optional?.includes(index));
+}
+
+export function renderExerciseGuidance(stage, mode) {
+  const guidance = exerciseGuidance[stage.id];
+  if (mode === 'simulation') return `<section class="exercise-brief" aria-label="What to do here"><span class="execution-label">Browser only &middot; no scripts</span><h2>Your task</h2><p>Explore the model, then answer the quick check. Use Next exercise below to continue in order.</p><p class="fine">Skip all PowerShell and Azure portal steps on this track. Models produce no live evidence and do not stop charges on any existing Azure lab.</p></section>`;
+  return `<section class="exercise-brief" aria-label="What to do here">
+    <span class="execution-label">${e(guidance.where)} &middot; ${e(guidance.when)}</span>
+    <h2>Your task</h2><p>${e(guidance.run)}</p>
+    <p><strong>Do not repeat / not needed:</strong> ${e(guidance.skip)}</p>
+    <p><strong>Ready to continue when:</strong> ${e(guidance.ready)}</p>
+    <details class="step-help"><summary>If something fails</summary><p>${e(guidance.stop)}</p><p>Keep TestId, UTC window and error text. Do not advance on a failed prerequisite or retry side effects blindly.</p></details>
+  </section>`;
+}
+
+export function renderJourneyNavigation(stage, mode) {
+  const sequence = labSequence(mode);
+  const index = sequence.indexOf(stage);
+  if (index < 0) return '';
+  return `<nav class="stage-nav" aria-label="Exercise navigation">${index > 0
+    ? `<button data-stage="${sequence[index - 1].id}">&larr; Previous: ${e(sequence[index - 1].short)}</button>`
+    : '<button data-page="home">&larr; Choose track</button>'}
+    ${index < sequence.length - 1
+      ? `<button class="primary" data-stage="${sequence[index + 1].id}">Next exercise: ${e(sequence[index + 1].short)} &rarr;</button>`
+      : '<button data-page="home">Return to lab overview</button>'}</nav>`;
+}
 
 export const architecturePaths = [
   {
@@ -163,7 +280,7 @@ export function renderExperiment(stageId) {
   return `<section class="experiment-brief card" aria-label="Experiment objective"><h2>Question to evidence</h2><dl>${['Question', 'Prediction to challenge', 'Experiment', 'Evidence and limits'].map((label, index) => `<div><dt>${label}</dt><dd>${e(values[index])}</dd></div>`).join('')}</dl><div class="home-actions"><button data-page="mission">Architecture context</button><button data-page="decision">Record prediction / evidence</button></div></section>`;
 }
 
-export function renderDecision(draft) {
+export function renderDecision(draft, { focused = false } = {}) {
   const clean = parseDecisionDraft(draft);
   const core = [
     ['placement', '1. What needs to move?', 'Raw landing, SOC query access, independent streams, or selected workflow events?'],
@@ -178,5 +295,5 @@ export function renderDecision(draft) {
     <p id="decision-status" role="status">Draft, not runtime verification. Review before sharing.</p>
     <div class="home-actions"><button class="primary" data-download-decision>Download decision (.md)</button><button data-copy-decision>Copy Markdown</button><button data-clear-decision>Clear worksheet</button></div>
     <details id="decision-preview"><summary>Preview Markdown / manual copy if downloads are blocked</summary><label for="decision-markdown">Sanitized draft for review and manual copying</label><textarea id="decision-markdown" readonly rows="12">${e(decisionMarkdown(clean))}</textarea></details>
-    <details class="secondary-panel"><summary>Before recommending production</summary><ul><li>Justify placement and any durable parent with an actual requirement.</li><li>Verify representative load, recovery, authorization and duplicate protection; name owners and acceptance criteria.</li><li>Agree rollback and resource ownership or cleanup.</li></ul></details><div class="home-actions"><button data-page="mission">Review data paths</button><button data-stage="conclude">Cleanup or handoff &rarr;</button></div>`;
+    <details class="secondary-panel"><summary>Before recommending production</summary><ul><li>Justify placement and any durable parent with an actual requirement.</li><li>Verify representative load, recovery, authorization and duplicate protection; name owners and acceptance criteria.</li><li>Agree rollback and resource ownership or cleanup.</li></ul></details>${focused ? '' : '<div class="home-actions"><button data-page="mission">Review data paths</button><button data-stage="conclude">Cleanup or handoff &rarr;</button></div>'}`;
 }

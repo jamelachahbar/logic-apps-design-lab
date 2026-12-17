@@ -4,6 +4,26 @@ Complete sources for the [interactive manual](../manual/README.md). Run commands
 from this `kit` folder in PowerShell. Use only synthetic data and an approved,
 dedicated lab resource group.
 
+## When to run scripts
+
+Keep the interactive manual open and follow **Continue**, then **Next exercise**.
+This kit guide is a reference, not a second checklist to run from top to bottom.
+
+| Situation | What to run | What not to repeat |
+|---|---|---|
+| Browser simulation | Nothing in PowerShell | No download, setup, deployment or Azure tests required |
+| First live setup | `.\start-lab.ps1` from `kit\scripts` | Launcher already performs offline checks, runtime readiness and the first four-event stateful test |
+| Stateful baseline | Reuse Prepare's successful guided report; inspect matching Azure history | Do not send four more events unless you need a fresh test |
+| Later live exercises | Initialize the manual's terminal context once per new terminal; run only the current instruction from `kit` | Do not redeploy or rerun the launcher between comparisons |
+| Controlled measurement | Matching idle baseline first, then isolated workload and measurement windows | Do not mix smoke tests, deployment or configuration changes into those windows |
+| Real query, pricing, retention or sizing | Only the explicitly selected optional extension | These are not prerequisites for the core path |
+| Cleanup | Owner-approved preview, then deletion only if authorized | Shared participants do not delete the lab |
+
+Use the browser for guidance and report import, PowerShell for execution, and Azure
+portal for the named inspection steps. A failed runtime or test blocks live comparisons;
+keep its TestId / UTC window and investigate before retrying. Website navigation never
+runs these scripts or stops Azure charges.
+
 ## Prerequisites and offline validation
 
 - Windows PowerShell 5.1 or later.
@@ -49,7 +69,10 @@ not retried automatically; use its TestId and UTC window to investigate first.
 The launcher is Windows PowerShell compatible and requires Azure CLI for live
 tests. It does not tear down resources.
 
-## Configure and deploy deliberately
+## Alternative: configure and deploy manually
+
+Skip this section if you used the guided launcher successfully. It is not the next
+setup step and is not required for an owner-provided existing lab.
 
 The script requires explicit cost approval. Replace the subscription placeholder,
 choose an allowed region, and review the infrastructure before running:
@@ -86,7 +109,10 @@ design: obtain authorization or an approved alternative, never bypass policy.
 Deployment writes local `lab-outputs.json`. Keep it private. Event Hubs consumers
 start disabled. Deployment success is not runtime verification.
 
-## Run and compare
+## Run and compare / reference examples
+
+Use the manual's ordered exercise commands. The examples below are alternatives
+for reference, not additional tests to run after every exercise.
 
 ```powershell
 .\scripts\verify-live.ps1 -ResourceGroup $resourceGroup -Events 5

@@ -59,16 +59,56 @@ The hybrid pattern is based on Kent Weare's
 (parent / child pattern at 2:38). Start here and both hybrid exercises link to the video.
 Its workload-specific performance figures are not measured results or guarantees for this lab.
 
-## Team navigation
+## Ordered lab navigation
+
+The main path is shared across the home roadmap, sidebar and Previous / Next:
+Prepare (live only) → The event → Stateful → Stateless → Hybrid → ForEach vs Select →
+Batch + stateless → Producer → Event Hubs → Controlled measurement → Conclude + clean up.
+Choosing a track on the home page updates its start button without navigating.
+Browser simulation excludes setup and never displays execution commands.
+
+Every exercise states **where to work**, **when to run scripts**, **what not to repeat**,
+**expected success**, and **what to do on failure**. Only the current instruction is
+displayed. **Back / Continue** replaces that instruction in place; the final Continue
+replaces it with results and checkpoints. Only then does **Next exercise** appear.
+Moving forward records reading progress, not execution or verification.
+There are no on-page jump links, instruction-outline shortcuts, reading-mode switch,
+track switch, reference sidecars or alternative test panels inside an exercise.
+The sidebar keeps exercise shortcuts and search available from every instruction
+and results screen. Navigation preserves each exercise's current instruction and,
+within the tab, its results screen; it never runs commands or marks checkpoints.
+Optional reference pages remain in the collapsed sidebar menu, outside the guided
+task content. Change track from the lab overview. Saved instruction indices remain compatible.
+Simulation hides the live verification counters. Live results label checkpoints as
+self-reported; navigation and completed reading never stand in for Azure evidence.
+Applying environment changes keeps the editor and its status visible, with regenerated
+commands below. Re-adding an imported report summary does not duplicate worksheet evidence.
+The existing setup test can supply the Stateful baseline report; no duplicate run is
+required. Later commands use the kit root rather than `kit\scripts`; initialize
+the terminal context once per new PowerShell terminal after applying the real environment.
+
+Producer comparisons take at least about 42 minutes because their commands deliberately
+pause between calls. Real-query deployment/seeding, per-variant measurement, pricing,
+retention and plan sizing are advanced extensions on the separate Quick reference page,
+not panels interleaved into the guided exercises. Their original instruction IDs
+remain stable so saved progress is not reassigned.
+
+Hosted instructions are the single execution path. Relevant source files, browser
+models and guided-report import appear inside the instruction that needs them.
+The conclusion worksheet is embedded in the conclusion task, not a navigation detour.
+Reference and mission pages remain accessible from the overview and retain a return
+button without overwriting the saved place. Local-runner infrastructure remains
+available for maintainers, but its alternative test panels are not in the guided UI.
+
+### Supporting pages
 
 - **Architecture mission** (`#mission`) frames an example multi-SOC security telemetry
   scenario. Six selectable requirement paths explain movement, persistence, recovery,
   decision gates, and what the lab does or does not execute. Candidates are not automatic
   production recommendations. Bulk raw landing, analyst access and stream distribution
   are optional architecture considerations alongside the core cost-mechanics experiments.
-- Each stage includes **Question > Prediction to challenge > Experiment > Evidence and limits**.
-  The architecture role route includes all 13 workflow variants and measurement;
-  developer and operations routes remain focused subsets.
+- Optional design models include **Question > Prediction to challenge > Experiment >
+  Evidence and limits**. All 13 workflow variants remain covered by the ordered path.
 - **Decision worksheet** (`#decision`) records requirements, predictions, placement,
   workflow choice, evidence, remaining validation, operational ownership, and recommendation.
   It saves sanitized personal notes in the existing browser-local progress record and
@@ -80,11 +120,11 @@ Its workload-specific performance figures are not measured results or guarantees
   representative load, real delivery and outage recovery are explicitly scoped as design
   review or separate extensions, not silently claimed as tested.
 
-- **Start here** is the default landing page (`#home` or no hash). It explains prerequisites,
-  offers role-based reading routes, and links common questions to the relevant exercise.
-- Choose a developer, operations, or architecture route. **Previous / Next** then follows that
-  route, including setup and owner-approved resource handoff / cleanup. Browsing a topic outside
-  the route returns to the full sequence; **Browse without a route** does so explicitly.
+- **Start here** is the default landing page (`#home` or no hash). It shows track
+  selection, a matching start/resume action, the complete roadmap and which window to use.
+- Sidebar exercise shortcuts work throughout the lab, including Prepare and results.
+  The current exercise stays highlighted, and revisiting an exercise keeps your place.
+  Legacy role-route state does not change Next / Previous navigation.
 - **Resume where I stopped** restores the last topic and focuses its saved live
   instruction or its explorer in the simulation track.
   Opening the quick reference does not overwrite that resume point.
@@ -92,7 +132,7 @@ Its workload-specific performance figures are not measured results or guarantees
   sending the query anywhere. Empty results offer clear recovery; Clear search restores all topics.
 - **Quick reference** (`#reference`) compares all 13 workflow definitions and includes a
   decision guide, glossary, evidence checklist, and troubleshooting.
-- On mobile, **Browse lab topics** starts collapsed and opens automatically for search results.
+- On mobile, **Exercises / follow in order** starts collapsed and opens automatically for search results.
   Crossing the mobile breakpoint updates the menu: collapsed on narrow screens unless
   searching, expanded on wider screens. Existing `#prepare`, `#hybrid`, and other topic links remain valid.
 - Narrow-screen buttons, disclosure summaries and form controls have a minimum
@@ -100,7 +140,7 @@ Its workload-specific performance figures are not measured results or guarantees
   mobile browsers. Wide workflow tables and reference diagrams scroll inside
   their own containers; reference diagrams can receive keyboard focus for scrolling.
 
-Routes are reading guidance, not authorization or production recommendations. Every live
+Navigation is reading guidance, not authorization or production recommendations. Every live
 exercise still requires the correct kit, approved deployment, and required access. The handbook
 does not define organizational policy or synchronize team progress or evidence.
 
@@ -121,11 +161,9 @@ script-first instructions, report import and verification flow. The selected
 track persists locally; existing saved progress and deep links default to the
 live track until the participant explicitly switches.
 
-The reusable **One-time setup** checklist stores four self-reported reminders:
-kit extraction, tools, approval and first-report review. It does not validate
-Azure, skip launcher checks, approve deployment or mark runtime checkpoints.
-Reset learning progress keeps setup reminders and environment settings; uncheck
-a reminder when that prerequisite changes.
+Existing self-reported setup reminders remain in saved progress for compatibility.
+They do not validate Azure, skip launcher checks, approve deployment or mark
+runtime checkpoints. Reset learning progress keeps environment settings.
 
 Architecture context starts with raw landing, not a presumed hybrid solution.
 Report import goes straight to the file/result; run-count prediction is optional.
@@ -134,15 +172,15 @@ recommendation. Requirements, predictions, risks and operational notes remain in
 an expandable section and are still persisted/exported. Setup field help,
 production follow-up and background references are expandable too.
 
-all 13 workflows, role routes, simulations, report checks and cleanup safeguards
+All 13 workflows, simulations, report checks and cleanup safeguards
 remain available. This is not a full Sentinel ingestion-tier, retention, data-lake
 or production migration workshop, and no fixed saving is asserted.
 
 ### Beginner entry
 
-Start here offers **The event** first: a short browser-only preview,
-with no download, account, terminal or environment configuration. Architecture
-and role routes remain available after that first example.
+Start here offers an explicit track choice. Browser simulation starts with
+**The event**, with no download, account, terminal or environment configuration.
+Live Azure lab starts with **Prepare**; reference material is optional.
 
 For live tests, download the complete kit ZIP from **Start here** or **Prepare**,
 then use **Extract All**. In the extracted `kit\scripts` folder, run `.\start-lab.ps1`.
@@ -171,12 +209,13 @@ folder paths are preserved.
 
 The Logic Apps-inspired presentation uses white surfaces, Azure-blue controls, blue/purple
 workflow cards, and dotted designer canvases. Light is the default; the header toggles dark mode
-(`?clawpilotTheme=dark` also selects it). Section shortcuts jump to the overview, explorer,
-instructions, verification, or references without changing the selected stage.
+(`?clawpilotTheme=dark` also selects it). Sidebar shortcuts select exercises; required
+models and report import remain inline, without section-jump controls in exercises.
 The supplied [Logic Apps logo](./logic-apps.svg) is reused unchanged in the header,
 Logic Apps diagram icons, and favicon, preserving its original colors in both themes.
 
-Each stage starts with **What you'll do** and **Before you start**, then follows **Explore > Do > Verify**:
+Each live exercise starts with its task brief, then follows **Act > Check > Continue**.
+Simulation exercises display the model and a learning check:
 
 - **Explore:** click resources in the dependency map; trace a sample event through stateful,
   stateless, or hybrid actions; change severity and inspect the payload after each operation.
@@ -196,29 +235,29 @@ Each stage starts with **What you'll do** and **Before you start**, then follows
   Navigation, input changes, or hiding the page stops playback. Controls remain keyboard
   accessible, animations honor reduced motion, and simulation never marks real checkpoints.
 - **Do:** see one instruction at a time, with an exact location, numbered actions, relevant
-  commands, and a specific result to check before continuing. Jump freely using the instruction
-  outline or mark an instruction reviewed and continue. The last instruction opens the stage review.
-  Alternatively, choose **All steps** to see every instruction and independently toggle
-  reviewed status without advancing. Both modes use the same commands and verification criteria.
+  commands, and a specific result to check before continuing. Use **Continue**
+  to continue in order; the last instruction opens the exercise review.
   Each instruction includes expandable help relevant to its stage.
 - **Verify:** compare actual script output, mark self-reported outcome checkpoints, and answer
   the stage quiz. Merely exploring or reviewing instructions never marks Azure results verified.
 
-The default layout prioritizes instructions. Overview, optional design explorers,
-report import and references expand on demand; the browser-only event diagram stays
-visible. Section shortcuts open the relevant panel automatically. Live stages put
-terminal initialization immediately above instructions, with each run command shown
-once. Home keeps role routes and topic shortcuts collapsed until needed.
+The layout shows only the current instruction or its results. Required models and
+report import stay inside the matching instruction. Terminal initialization appears
+only when the current task has a command. Home shows the roadmap and background/reference
+material; the guided path does not contain section-jump controls.
 
 The batch explorer handles partial batches, shows parent and child runs separately, and
 distinguishes ForEach Compose executions from Select executions. Event Hubs grouping is an
 explicit hypothetical input, never a guaranteed receiver batch size.
+The producer walkthrough is separate: it shows per-row, chunked and hybrid sends,
+including six child calls for the 150-row example. It does not reuse the pure-mapping
+ForEach / Select simulation or present predicted counts as live evidence.
 
 The measurement explorer uses editable example values to demonstrate duration-adjusted idle
 subtraction, including negative noise. It is not a live metrics dashboard or a monetary cost calculator.
 Original static diagrams remain available in the collapsed reference section.
 
-The advanced measurement instructions include separate, multi-day retention and
+The optional measurement extensions include separate, multi-day retention and
 plan-SKU comparison protocols. Retention comparisons wait beyond the configured
 expiry; SKU comparisons keep workload and worker limit fixed. The `MaxWorkers`
 setting is an autoscale ceiling, not a forced instance count. Run
@@ -228,9 +267,9 @@ list; review it before sharing. No Azure operations run during export.
 
 ## Scenario tests and optional in-page execution
 
-Every stage has **Tests for this scenario**: purpose, fixed test inputs, expected
-counts, and the remaining inspection. Browser-only exercises say explicitly that
-no Azure test is required.
+Every exercise has one primary instruction path with expected results and remaining
+inspection. Browser-only exercises say explicitly that no Azure test is required.
+Alternative local-runner test panels are not displayed in the guided experience.
 
 Hosted participants keep using PowerShell commands in Instructions and may import
 per-event guided reports; no server setup is required. The following mode is
@@ -336,11 +375,11 @@ Clipboard access needs a secure context (localhost or HTTPS).
 2. Import the first guided report in **Stateful baseline**.
 3. For later comparisons, enter the extracted kit folder, subscription ID, resource group,
    and region under **Your lab environment**. Initialize each PowerShell terminal with the generated context block.
-4. Choose a reading route or use topic search / Quick reference to find your task.
+4. Follow **Next instruction** and **Next exercise**. Use search / Quick reference only when needed.
 5. Follow stages; compare actual outputs before checking completion boxes.
 6. Return to **Start here** to resume later. Share evidence only through approved team channels.
 
-The website stores names, the reading mode, the selected route, the last topic,
+The website stores names, the reading mode, the selected track, the last topic,
 the last instruction per stage, reviewed instructions,
 self-reported checkpoints, and quiz answers in localStorage. Existing saved checkpoints
 remain compatible. Explorer choices reset on reload and are not evidence.
@@ -358,7 +397,9 @@ one-hour idle baseline and separate experiment windows.
 
 - [data.mjs](./data.mjs): stages, commands, checkpoints, and quizzes.
 - [app.mjs](./app.mjs): navigation, environment configuration, copy controls, and local progress.
-- [guide.mjs](./guide.mjs): landing page, reading routes, topic search, and technical reference.
+- [guide.mjs](./guide.mjs): landing roadmap, track selection, topic search, and technical reference.
+- [journey.mjs](./journey.mjs): shared exercise order, core/optional instruction boundaries,
+  execution guidance, architecture context and decision worksheet.
 - [visuals.mjs](./visuals.mjs): interactive concept explorers and tested arithmetic models.
 - [styles.css](./styles.css): responsive light/dark presentation.
 - [build.mjs](./build.mjs): explicit publication allowlist from the sibling kit.

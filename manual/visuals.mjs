@@ -86,7 +86,8 @@ const resources = [
 
 export function createExplorer(stageId) {
   const kind = ['prepare', 'conclude'].includes(stageId) ? 'resources'
-    : ['batch', 'batch-child', 'eventhubs', 'producer'].includes(stageId) ? 'batch'
+    : stageId === 'producer' ? 'producer'
+    : ['batch', 'batch-child', 'eventhubs'].includes(stageId) ? 'batch'
       : stageId === 'measure' ? 'measure' : 'trace';
   return {
     kind, route: stageId === 'hybrid' ? 'hybrid' : stageId === 'stateless' ? 'stateless' : 'stateful',
@@ -335,8 +336,20 @@ function measureView(state) {
     <p class="explorer-footnote">Plan compute, Event Hubs, telemetry, service/API pricing, and measurement confounders remain outside this arithmetic model.</p>`;
 }
 
+function producerView() {
+  return `${header('Producer / browser walkthrough', 'Follow rows from query to Event Hubs', 'Compare send granularity, not ForEach versus Select transformation. These are predicted counts for the core exercise, not observed Azure results.')}
+    <div class="exercise-brief"><p><strong>Same input for each variant:</strong> 150 synthetic rows, 50 per HTTP request, three parent runs. Chunked and hybrid variants use 25 rows per chunk: six chunks in total.</p>
+    <div class="architecture-flow" role="list" aria-label="Producer data path"><div role="listitem">HTTP request</div><span aria-hidden="true">&rarr;</span><div role="listitem">Synthetic query rows</div><span aria-hidden="true">&rarr;</span><div role="listitem">Send variant</div><span aria-hidden="true">&rarr;</span><div role="listitem">Event Hubs producer-out</div></div></div>
+    <div class="table-scroll"><table class="workflow-table"><caption>Predicted work for the same 150 rows</caption><thead><tr><th>Variant</th><th>Send actions</th><th>Workflow runs</th><th>Durable boundary</th></tr></thead><tbody>
+      <tr><th>Stateful per-row</th><td>150 Send event</td><td>3 stateful</td><td>Each per-row send in the stateful loop.</td></tr>
+      <tr><th>Stateful chunked</th><td>6 Send Multiple Events</td><td>3 stateful</td><td>Each 25-row batch send; fewer persisted send actions.</td></tr>
+      <tr><th>Hybrid sender</th><td>150 Send event in memory</td><td>3 parents + 6 children</td><td>Parent query and six child calls; not internal child sends.</td></tr>
+    </tbody></table></div>
+    <div class="exercise-brief"><h3>What to explain before continuing</h3><ul><li>Chunking reduces persisted send actions without making the workflow stateless.</li><li>Hybrid keeps per-row sends but moves them into stateless children. It does not reduce send-action count.</li><li>A failed chunk can be partially delivered; retries need duplicate handling. Whole-parent resubmission can repeat successful chunks.</li></ul><p>Input is synthetic; no query or send runs in this browser. Live runner summaries do not independently prove delivery. Measure hub IncomingMessages and matched storage windows separately; action counts are not storage transactions or guaranteed savings.</p></div>`;
+}
+
 export function renderExplorer(stageId, state) {
-  return `<section class="explorer" aria-labelledby="explorer-title">${state.kind === 'resources' ? resourceView(state) : state.kind === 'trace' ? traceView(state) : state.kind === 'batch' ? batchView(state, stageId) : measureView(state)}</section>`;
+  return `<section class="explorer" aria-labelledby="explorer-title">${state.kind === 'resources' ? resourceView(state) : state.kind === 'trace' ? traceView(state) : state.kind === 'batch' ? batchView(state, stageId) : state.kind === 'producer' ? producerView() : measureView(state)}</section>`;
 }
 
 export function updateExplorer(state, key, value) {

@@ -87,14 +87,14 @@ export function renderGuidedResult(stageId, report) {
     <button data-guided-to-worksheet>Add report summary to decision worksheet</button>`;
 }
 
-export function renderGuidedLab(stageId, commandHtml, prediction, report) {
+export function renderGuidedLab(stageId, commandHtml, prediction, report, { focused = false } = {}) {
   if (!Object.hasOwn(guidedScenarios, stageId)) return '';
-  return `<section class="guided-lab card" id="guided-experiment" aria-labelledby="guided-experiment-title"><h2 id="guided-experiment-title">Check your live run</h2><p><code>${guidedScenarios[stageId].workflow}</code>: run the guided command in Instructions, then select its report.</p>${commandHtml}
+  return `<section class="guided-lab card" id="guided-experiment" aria-labelledby="guided-experiment-title"><h2 id="guided-experiment-title">Check your live run</h2><p><code>${guidedScenarios[stageId].workflow}</code>: ${focused ? 'select the report from your completed functional check' : 'run the guided command in Instructions, then select its report'}.</p>${commandHtml}
     <label class="guided-file">Import guided-&lt;TestId&gt;.json<input type="file" id="guided-report-file" accept=".json,application/json"></label>
     <p class="fine">Synthetic JSON only, up to 1 MiB. Kept in tab memory until reload; no upload. Self-reported evidence, not authenticated against Azure. No automatic checkpoints.</p>
     <p id="guided-import-status" role="status">${report ? 'Report retained in this tab.' : 'No file selected.'}</p><div id="guided-result">${renderGuidedResult(stageId, report)}</div>
     <p class="notice warning">Functional check, not a benchmark. Omit -Guided for measurement experiments.</p>
-    <button data-page="decision">Record your conclusion &rarr;</button>
+    ${focused ? '' : `<button data-page="decision">Optional: open decision worksheet / return available &rarr;</button>
     <details class="task-extra"><summary>Optional: predict workflow runs</summary><p>For four HTTP events, how many total workflow runs does this design imply?</p><div class="segmented" role="group" aria-label="Predict workflow runs">${[['4', '4 runs'], ['8', '8 runs'], ['unsure', 'Not sure']].map(([value, label]) => `<button data-guided-prediction="${value}" aria-pressed="${prediction === value}">${label}</button>`).join('')}</div><p id="guided-prediction-feedback" role="status">${prediction ? e(guidedPrediction(stageId, prediction)) : 'Choose a prediction; this is not an observed run count.'}</p><button data-show-explorer>Compare with the simulation</button></details>
-    <details class="task-extra"><summary>Which tests prove what?</summary><ul><li>Website tests: UI and models.</li><li>Offline kit checks: mocked contracts, no Azure.</li><li>Live functional tests: verified returned events.</li><li>Measurements: separate controlled evidence.</li></ul></details></section>`;
+    <details class="task-extra"><summary>Which tests prove what?</summary><ul><li>Website tests: UI and models.</li><li>Offline kit checks: mocked contracts, no Azure.</li><li>Live functional tests: verified returned events.</li><li>Measurements: separate controlled evidence.</li></ul></details>`}</section>`;
 }
