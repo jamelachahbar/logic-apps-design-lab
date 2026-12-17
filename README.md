@@ -23,6 +23,21 @@ An interactive, self-paced lab for **developers, platform engineers, and archite
 investigating **Logic Apps Standard and backing-storage cost per processed event**.
 This repository includes the learning website and the deployable lab kit.
 
+> [!WARNING]
+> **Educational lab, not production guidance.** This MIT-licensed open-source project
+> is an independent learning resource, not an official Microsoft product,
+> endorsement, or support commitment. Code, examples, documentation, and results
+> are provided **"as is," without warranties or guarantees** of accuracy,
+> security, availability, performance, or cost savings.
+>
+> Do not treat a lab result or suggested pattern as a validated recommendation
+> for your organization. Independently review and test suitability, security,
+> compliance, reliability, and current Azure pricing before adapting anything
+> for production. Use synthetic data in an approved, isolated environment.
+> You are responsible for resources you deploy, resulting charges, and cleanup.
+> Consult current Microsoft documentation and your organization's review process
+> for production decisions.
+
 The scenario is a fictional platform that processes and distributes security
 telemetry. Use synthetic events in an isolated Azure lab to measure how workflow
 type, batching and loop design affect backing-storage transactions per verified
@@ -321,14 +336,22 @@ deploying user receive Event Hubs data roles. Runtime storage still uses a share
 connection string, and endpoints are public. If policy blocks deployment, seek an
 approved design or authorization. **Do not disable policies.**
 
+## License
+
+Original code and documentation are licensed under the [MIT License](./LICENSE).
+The downloadable kit includes the same license text. Third-party assets,
+including Microsoft product icons and trademarks, remain subject to their
+respective owners' terms; the MIT License does not grant rights to those assets
+or imply endorsement.
+
 ## Publishing and local data
 
 - **Website:** publish only `manual/dist` after building. The build allowlists source files.
 - **Source:** review every file before committing; do not upload a deployed lab folder wholesale.
 - **Keep private:** `lab-outputs.json`, evidence, run logs, measurements, keys, tokens,
   signed callback URLs, connection strings, and real tenant identifiers.
-- **Rights:** choose a license for your contributions and review third-party asset rights
-  and attribution before publishing.
+- **Rights:** retain the MIT copyright and permission notice when redistributing
+  original project material, and review third-party asset rights and attribution.
 
 Git ignores common local artifacts; it is not a substitute for reviewing what you
 share. Build and offline tests perform no Azure operations. Nothing is published automatically.

@@ -4,6 +4,19 @@ Complete sources for the [interactive manual](../manual/README.md). Run commands
 from this `kit` folder in PowerShell. Use only synthetic data and an approved,
 dedicated lab resource group.
 
+Original code and documentation are MIT-licensed. The downloaded kit includes
+the full license text in `LICENSE`. Third-party assets, including Microsoft
+product icons and trademarks, remain subject to their owners' terms.
+
+> [!WARNING]
+> **Educational kit, not a production-ready solution.** This independently
+> maintained lab is not an official Microsoft product, endorsement, or support
+> commitment. It is provided **"as is," without warranties or guarantees**.
+> Examples and observed results are not validated recommendations for your
+> organization or promises of performance or savings. Independently review and
+> test security, compliance, reliability, and current pricing before production
+> use. You are responsible for deployment approval, Azure charges, and cleanup.
+
 ## When to run scripts
 
 Keep the interactive manual open and follow **Continue**, then **Next exercise**.

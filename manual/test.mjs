@@ -828,6 +828,17 @@ test('built site contains only references, never environment outputs or historic
   assert.doesNotMatch(html, /<meta name="lab-local-runner"/);
 });
 
+test('published site and downloaded kit include the project license', async () => {
+  const license = await readFile(new URL('../LICENSE', import.meta.url), 'utf8');
+  assert.equal(await readFile(new URL('./dist/LICENSE', import.meta.url), 'utf8'), license);
+  const archived = spawnSync('python', ['-c',
+    'from zipfile import ZipFile; import sys; sys.stdout.buffer.write(ZipFile(sys.argv[1]).read("kit/LICENSE"))',
+    fileURLToPath(new URL(`./dist/${kitArchive}`, import.meta.url)),
+  ], { encoding: 'utf8' });
+  assert.equal(archived.status, 0, archived.error?.message || archived.stderr);
+  assert.equal(archived.stdout, license);
+});
+
 test('built browser modules and styles use the same cache version, including transitive imports', async () => {
   const html = await readFile(new URL('./dist/index.html', import.meta.url), 'utf8');
   const version = html.match(/src="\.\/app\.mjs\?v=([a-f0-9]{16})"/)?.[1];

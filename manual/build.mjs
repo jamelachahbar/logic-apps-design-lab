@@ -9,6 +9,7 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const kit = path.resolve(root, '..', 'kit');
 const output = path.join(root, 'dist');
 const files = new Map(['index.html', 'styles.css', 'app.mjs', 'data.mjs', 'visuals.mjs', 'guide.mjs', 'journey.mjs', 'guided.mjs', 'test-plans.mjs', 'runner-ui.mjs', 'logic-apps.svg'].map(name => [name, path.join(root, name)]));
+files.set('LICENSE', path.resolve(root, '..', 'LICENSE'));
 files.set('reference/scripts/start-lab.ps1', path.join(kit, 'scripts', 'start-lab.ps1'));
 for (const name of ['per-event', 'batch-processing', 'eventhub-ingestion']) {
   files.set(`diagrams/${name}.svg`, path.join(kit, 'diagrams', `${name}.svg`));
@@ -74,7 +75,11 @@ root = Path(sys.argv[1]).resolve()
 files = {name: (root / name).resolve(strict=True) for name in sys.argv[3:]}
 if any(file != root / name or not file.is_file() for name, file in files.items()):
     raise ValueError("Kit archive sources must be regular files at their allowlisted paths.")
+license_path = root.parent / "LICENSE"
+if license_path.resolve(strict=True) != license_path or not license_path.is_file():
+    raise ValueError("Project license must be a regular file at its allowlisted path.")
 with ZipFile(sys.argv[2], "w", compression=ZIP_DEFLATED) as archive:
+    archive.writestr("kit/LICENSE", license_path.read_bytes())
     for name, file in sorted(files.items()):
         archive.writestr("kit/" + name, file.read_bytes())
 `, kit, path.join(output, kitArchive), ...new Set(kitFiles)], { stdio: 'inherit' });
